@@ -449,27 +449,24 @@
 
   const safeLink = (u) => typeof u === 'string' && (/^https?:\/\//.test(u) || /^\/_blob\/[0-9a-f]{32}$/.test(u)) ? u : null;
 
+  // The fiscal year's board meetings, in order. Past ones are greyed; the next one gets a badge.
   dash.draw('meetings', (ul) => {
     const d = dash.data('meetings');
     ul.replaceChildren();
-    if (d.status === 'error') { const li = document.createElement('li'); li.className = 'bd-err'; li.textContent = 'The meeting list did not load.'; ul.append(li); return; }
+    if (d.status === 'error') { const li = document.createElement('li'); li.className = 'bd-err'; li.textContent = 'The meeting schedule did not load.'; ul.append(li); return; }
     if (d.status !== 'ok') return;
-    const rows = d.data.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    const today = todayISO();
+    const rows = d.data.filter((r) => r.date).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const next = rows.find((r) => r.date >= today);
     for (const r of rows) {
       const li = document.createElement('li');
-      const dt = document.createElement('span'); dt.className = 'bd-date'; dt.textContent = r.date ? fmtDayYr(parseDay(r.date)) : '';
+      if (r.date < today) li.className = 'ph-past';
+      const dt = document.createElement('span'); dt.className = 'bd-date'; dt.textContent = fmtDay(parseDay(r.date));
       const w = document.createElement('span'); w.className = 'bd-what'; w.textContent = r.title || 'Board meeting';
-      if (r.notes) { const sm = document.createElement('small'); sm.textContent = r.notes; w.append(sm); }
-      const docs = document.createElement('span'); docs.className = 'bd-docs';
-      let any = false;
-      for (const [k, label] of [['agenda', 'Agenda'], ['packet', 'Packet'], ['minutes', 'Minutes']]) {
-        const u = safeLink(r[k]);
-        if (u) { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.textContent = label; docs.append(a); any = true; }
-      }
-      if (!any) { const e = document.createElement('em'); e.textContent = 'No documents posted yet'; docs.append(e); }
-      w.append(docs);
-      const chip = document.createElement('span'); chip.className = 'bd-chip' + (r.status === 'Held' ? ' done' : ''); chip.textContent = r.status || '';
-      li.append(dt, w, chip);
+      if (r.note) { const sm = document.createElement('small'); sm.textContent = r.note; w.append(sm); }
+      const tag = document.createElement('span');
+      if (r === next) { tag.className = 'ph-upnext'; tag.textContent = r.date === today ? 'Today' : 'Next meeting'; }
+      li.append(dt, w, tag);
       ul.append(li);
     }
   });
