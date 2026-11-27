@@ -347,6 +347,8 @@
     if (!soon.length) { const li = document.createElement('li'); li.textContent = 'Nothing on the calendar in the next 60 days.'; ul.append(li); return; }
     // Events playing now get "Onstage Now"; the first one still to open gets "Up next".
     const next = soon.find((r) => window.BD_STATUS(r) !== 'Onstage Now');
+    const lk = dash.data('ticket_links');
+    const links = new Map((lk.status === 'ok' ? lk.data : []).map((x) => [x.event, x.url]));
     soon.forEach((r) => {
       const li = document.createElement('li');
       const dt = document.createElement('span'); dt.className = 'bd-date'; dt.textContent = fmtDay(parseDay(r.opens));
@@ -354,10 +356,17 @@
       const sm = document.createElement('small');
       sm.textContent = (r.opens !== r.closes ? dateRange(r.opens, r.closes) + ' · ' : '') + Math.round(Number(r.pct_of_capacity)) + '% sold';
       w.append(sm);
-      const tag = document.createElement('span');
-      if (window.BD_STATUS(r) === 'Onstage Now') { tag.className = 'ph-upnext ph-onstage'; tag.textContent = 'Onstage Now'; }
-      else if (r === next) { tag.className = 'ph-upnext'; tag.textContent = 'Up next'; }
-      li.append(dt, w, tag);
+      const side = document.createElement('span'); side.className = 'ph-side';
+      if (window.BD_STATUS(r) === 'Onstage Now') { const tag = document.createElement('span'); tag.className = 'ph-upnext ph-onstage'; tag.textContent = 'Onstage Now'; side.append(tag); }
+      else if (r === next) { const tag = document.createElement('span'); tag.className = 'ph-upnext'; tag.textContent = 'Up next'; side.append(tag); }
+      // Tickets: the event's page on thephipps.org, or its Ludus page. Only Phipps addresses are linked.
+      const url = links.get(r.event);
+      if (url && /^https:\/\/(thephipps\.org|www\.thephipps\.org|thephipps\.ludus\.com)\//.test(url)) {
+        const a = document.createElement('a'); a.className = 'ph-tix'; a.href = url; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = 'Tickets'; a.setAttribute('aria-label', 'Tickets for ' + r.event);
+        side.append(a);
+      }
+      li.append(dt, w, side);
       ul.append(li);
     });
   });
