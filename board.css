@@ -81,7 +81,8 @@
 #phipps-board .bd-date { color: var(--ph-muted); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #phipps-board .bd-what { min-width: 0; line-height: 1.45; font-weight: 500; }
 #phipps-board .bd-what small { display: block; color: var(--ph-muted); font-size: 13px; font-weight: 400; margin-top: 2px; }
-#phipps-board .ph-upnext { display: inline-block; margin-left: 8px; background: var(--ph-yellow); color: var(--ph-black); font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; vertical-align: 2px; }
+#phipps-board .ph-upnext { display: inline-block; margin-left: 8px; background: var(--ph-yellow); color: var(--ph-black); font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; vertical-align: 2px; white-space: nowrap; }
+#phipps-board .ph-upnext.ph-onstage { background: var(--ph-green); }
 #phipps-board .bd-docs { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 4px; }
 #phipps-board .bd-docs a { color: var(--ph-black); text-decoration-color: var(--ph-orange); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 #phipps-board .bd-docs em { font-style: normal; color: var(--ph-muted); font-size: 13px; font-weight: 400; }

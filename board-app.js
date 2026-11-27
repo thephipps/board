@@ -273,9 +273,17 @@
 })();
 
 (function () {
+  // Status follows the reader's date, so it stays right between data refreshes.
+  const todayISO = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
+  window.BD_STATUS = (r) => {
+    const today = todayISO(), last = r.closes || r.opens;
+    if (r.opens && r.opens <= today && last >= today) return 'Onstage Now';
+    if (last && last < today) return 'Closed';
+    return r.status === 'Running' ? 'Onstage Now' : r.status;
+  };
   const statusChip = (s) => {
     const c = document.createElement('span');
-    c.className = 'bd-chip' + (s === 'Closed' ? ' st-closed' : s === 'On sale' ? ' st-sale' : s === 'Running' ? ' st-running' : '');
+    c.className = 'bd-chip' + (s === 'Closed' ? ' st-closed' : s === 'On sale' ? ' st-sale' : s === 'Onstage Now' ? ' st-running' : '');
     c.textContent = s || '—';
     return c;
   };
@@ -308,7 +316,7 @@
       } else { ev.textContent = r.event; }
       const pg = tr.insertCell(); pg.className = 'bd-prog'; pg.textContent = r.program || '—';
       tr.insertCell().textContent = dateRange(r.opens, r.closes);
-      tr.insertCell().append(statusChip(r.status));
+      tr.insertCell().append(statusChip(window.BD_STATUS(r)));
       const t = tr.insertCell(); t.className = 'r'; t.textContent = fmtInt(Number(r.tickets));
       const c = tr.insertCell(); c.className = 'r'; c.textContent = fmtInt(Number(r.capacity));
       const p = tr.insertCell(); p.className = 'r';
@@ -333,11 +341,13 @@
     ul.replaceChildren();
     if (d.status === 'error') { const li = document.createElement('li'); li.className = 'bd-err'; li.textContent = 'The season list did not load.'; ul.append(li); return; }
     if (d.status !== 'ok' || s.status !== 'ok' || !s.data[0]) return;
-    const start = parseDay(s.data[0].as_of);
+    const start = parseDay(todayISO());
     const end = d3.utcDay.offset(start, 60);
     const soon = d.data.filter((r) => r.opens && parseDay(r.closes || r.opens) >= start && parseDay(r.opens) <= end);
     if (!soon.length) { const li = document.createElement('li'); li.textContent = 'Nothing on the calendar in the next 60 days.'; ul.append(li); return; }
-    soon.forEach((r, k) => {
+    // Events playing now get "Onstage Now"; the first one still to open gets "Up next".
+    const next = soon.find((r) => window.BD_STATUS(r) !== 'Onstage Now');
+    soon.forEach((r) => {
       const li = document.createElement('li');
       const dt = document.createElement('span'); dt.className = 'bd-date'; dt.textContent = fmtDay(parseDay(r.opens));
       const w = document.createElement('span'); w.className = 'bd-what'; w.textContent = r.event;
@@ -345,7 +355,8 @@
       sm.textContent = (r.opens !== r.closes ? dateRange(r.opens, r.closes) + ' · ' : '') + Math.round(Number(r.pct_of_capacity)) + '% sold';
       w.append(sm);
       const tag = document.createElement('span');
-      if (k === 0) { tag.className = 'ph-upnext'; tag.textContent = 'Up next'; }
+      if (window.BD_STATUS(r) === 'Onstage Now') { tag.className = 'ph-upnext ph-onstage'; tag.textContent = 'Onstage Now'; }
+      else if (r === next) { tag.className = 'ph-upnext'; tag.textContent = 'Up next'; }
       li.append(dt, w, tag);
       ul.append(li);
     });
