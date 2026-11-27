@@ -25,6 +25,7 @@
     surveys: { file: 'data/survey_summaries.json', format: 'json' },
     meetings: { file: 'data/board_meetings.csv', format: 'csv' },
     ticket_links: { file: 'data/ticket_links.csv', format: 'csv' },
+    milestones: { file: 'data/strategic_plan_milestones.csv', format: 'csv' },
   };
   var D3 = 'https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js';
 
