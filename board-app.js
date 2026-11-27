@@ -488,3 +488,34 @@
   });
 })();
 
+(function () {
+  // Month-end figure, so the card lines up with the monthly financial statement in the board packet:
+  // the running total on the last day of the last full month before the data's date, and what has come in since.
+  dash.calc('income_monthend', {
+    inputs: ['income', 'income_summary'],
+    fn: (income, summary) => {
+      const s = summary[0];
+      if (!s) return [];
+      const asOf = parseDay(s.as_of);
+      const fyStart = d3.utcDay(new Date(Date.UTC(asOf.getUTCMonth() >= 6 ? asOf.getUTCFullYear() : asOf.getUTCFullYear() - 1, 6, 1)));
+      const monthEnd = d3.utcDay.offset(d3.utcMonth(asOf), -1);
+      if (monthEnd < fyStart) return [];  // in July there is no full month yet
+      const day = d3.utcDay.count(fyStart, monthEnd);
+      const row = income.find((r) => Number(r.day) === day);
+      if (!row || row.fy2027_cumulative === '' || row.fy2027_cumulative == null) return [];
+      const at = Number(row.fy2027_cumulative), now = Number(s.fy2027_to_date);
+      return [{ label: d3.utcFormat('%b %-d')(monthEnd), at_month_end: at, since: now - at }];
+    },
+  });
+
+  dash.draw('monthend', (p) => {
+    const d = dash.data('income_monthend');
+    p.replaceChildren();
+    const r = d.status === 'ok' && d.data && d.data[0];
+    p.hidden = !r;
+    if (!r) return;
+    const b1 = document.createElement('b'); b1.textContent = fmtUSD(r.at_month_end);
+    const b2 = document.createElement('b'); b2.textContent = (r.since >= 0 ? '+' : '−') + fmtUSD(Math.abs(r.since));
+    p.append('Through ' + r.label + ', to compare with the monthly financial statement: ', b1, '. Since then: ', b2, '.');
+  });
+})();
