@@ -90,7 +90,9 @@
 #phipps-board .ph-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 #phipps-board .ph-side .ph-upnext { margin-left: 0; }
 /* Like the site's orange "Tickets & Info" buttons. */
-#phipps-board a.ph-tix { display: inline-block; background: var(--ph-orange); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; text-decoration: none; padding: 6px 14px; border-radius: 999px; white-space: nowrap; line-height: 1.2; }
+#phipps-board a.ph-tix { display: inline-block; background: var(--ph-orange); color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; text-decoration: none; padding: 2px 8px; border-radius: 999px; white-space: nowrap; line-height: 1.5; }
+/* In Coming up, every pill (Onstage Now, Up next, Tickets) is one size, so the column lines up. */
+#phipps-board .ph-side .ph-upnext, #phipps-board .ph-side a.ph-tix { line-height: 1.5; min-width: 104px; text-align: center; box-sizing: border-box; vertical-align: 0; }
 #phipps-board a.ph-tix:hover, #phipps-board a.ph-tix:focus-visible { background: #C8321F; color: #fff; }
 @media (max-width: 520px) { #phipps-board .ph-side { flex-direction: row; align-items: center; justify-content: flex-start; } }
 #phipps-board .bd-list li.ph-past .bd-date, #phipps-board .bd-list li.ph-past .bd-what { color: #8F8681; }
