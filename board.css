@@ -1,0 +1,119 @@
+/* Website look: thephipps.org (Squarespace) colors, type, rounded cream cards, on a Squarespace page that supplies the header and footer. */
+#phipps-board .bd {
+  --ph-black: #231F20; --ph-cream: #F5F2F0; --ph-line: #E3DDD8; --ph-muted: #5E5755;
+  --ph-orange: #EF3E2D; --ph-blue: #005DAC; --ph-violet: #7B0165; --ph-yellow: #FFCF01;
+  --ph-green: #92C83E; --ph-teal: #00AAAC; --ph-slate: #BDB5AF;
+  --ph-font: "niveau-grotesk", "Niveau Grotesk", "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  /* The site has one light look, so the page keeps it in every theme. */
+  color-scheme: light;
+  --color-fg: var(--ph-black); --color-fg-muted: var(--ph-muted); --color-bg: #fff; --color-panel: var(--ph-cream);
+  --color-border-line: var(--ph-line); --color-ok: #2F6B12; --color-bad: #B3261B;
+  --font-anthropic-sans: var(--ph-font); --font-anthropic-serif: var(--ph-font);
+  --cds-chart-grid: #E6E0DB; --cds-chart-axis: #BDB5AF; --cds-chart-muted: #CFC8C2; --cds-text-secondary: var(--ph-muted);
+  --cds-surface-popover: #fff; --cds-border: var(--ph-line); --cds-radius: 24px;
+  display: flex; flex-direction: column; background: transparent; color: var(--ph-black); font-family: var(--ph-font);
+}
+/* Keep the site's own styles from reaching into the dashboard. */
+#phipps-board, #phipps-board * { box-sizing: border-box; }
+#phipps-board h1, #phipps-board h2, #phipps-board h3, #phipps-board h4, #phipps-board p, #phipps-board ul, #phipps-board li,
+#phipps-board table, #phipps-board th, #phipps-board td, #phipps-board blockquote, #phipps-board select, #phipps-board label,
+#phipps-board summary, #phipps-board a, #phipps-board span, #phipps-board b, #phipps-board strong, #phipps-board em, #phipps-board small {
+  font-family: var(--ph-font); letter-spacing: normal; text-transform: none; color: inherit; line-height: inherit; }
+#phipps-board .bd { line-height: 1.5; font-size: 16px; }
+#phipps-board .ph-main { padding-top: 8px; }
+#phipps-board .dash-skeleton { display: inline-block; min-width: 4ch; border-radius: 4px; color: transparent; background: #ECE6E1; }
+#phipps-board .dash-select { appearance: none; -webkit-appearance: none; font-size: 15px; padding: 9px 40px 9px 16px; border: 1px solid var(--ph-line); border-radius: 999px; color: var(--ph-black); background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23231F20' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 16px center; cursor: pointer; }
+#phipps-board .bd-loading { text-align: center; color: var(--ph-muted); padding: 48px 0; }
+#phipps-board .ph-main { display: flex; flex-direction: column; gap: 40px; width: 100%; max-width: 1180px; margin: 0 auto; padding: 40px clamp(16px, 4vw, 40px) 48px; box-sizing: border-box; }
+
+#phipps-board .bd-head { text-align: center; }
+#phipps-board .bd-head h1 { font-weight: 700; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; margin: 0 0 10px; text-wrap: balance; }
+#phipps-board .bd-sub { color: var(--ph-muted); font-size: 14px; margin: 0; }
+#phipps-board .bd-take { font-size: 17px; line-height: 1.6; max-width: 62ch; margin: 18px auto 0; }
+#phipps-board .bd-take b { font-weight: 700; font-variant-numeric: tabular-nums; }
+#phipps-board .bd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; }
+#phipps-board .bd-card { background: var(--ph-cream); border: 0; border-radius: 24px; padding: 24px; min-width: 0; box-shadow: 0 2px 10px rgba(35, 31, 32, .08); }
+#phipps-board .bd-k { font-size: 12px; font-weight: 700; color: var(--ph-violet); letter-spacing: .06em; text-transform: uppercase; margin: 0; line-height: 1.4; }
+#phipps-board .bd-v { font-weight: 700; font-size: 38px; line-height: 1.1; margin: 8px 0; font-variant-numeric: tabular-nums; min-height: 1.1em; }
+#phipps-board .bd-v .bd-n { font-size: 15px; font-weight: 400; }
+#phipps-board .bd-n { font-size: 14px; color: var(--ph-muted); margin: 0; line-height: 1.55; font-variant-numeric: tabular-nums; }
+#phipps-board .bd-up { color: var(--color-ok); font-weight: 700; }
+#phipps-board .bd-down { color: var(--color-bad); font-weight: 700; }
+#phipps-board .bd-meter { height: 8px; border-radius: 4px; background: #fff; overflow: hidden; margin-top: 12px; }
+#phipps-board .bd-meter span { display: block; height: 100%; border-radius: 4px; }
+#phipps-board .bd-sec h2 { font-size: clamp(22px, 3vw, 28px); font-weight: 700; line-height: 1.2; margin: 0 0 8px; }
+#phipps-board .bd-sec > p.bd-n { margin-bottom: 16px; max-width: 76ch; }
+#phipps-board .bd-chart { position: relative; min-height: 260px; }
+#phipps-board .bd-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+#phipps-board .bd-chart .tick text, #phipps-board .bd-chart .bd-lab { fill: var(--ph-muted); font-size: 12px; font-family: var(--ph-font); }
+#phipps-board .bd-chart .bd-lab { font-weight: 700; }
+#phipps-board .bd-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--ph-muted); margin: 0 0 10px; padding: 0; list-style: none; }
+#phipps-board .bd-legend li { display: flex; align-items: center; gap: 6px; }
+#phipps-board .bd-sw { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
+#phipps-board .bd-sw-dash { height: 0; border-radius: 0; border-top: 3px dashed; background: none !important; }
+#phipps-board .bd-tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--ph-line); box-shadow: 0 4px 14px rgba(35, 31, 32, .15); border-radius: 12px; padding: 8px 12px; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; z-index: 3; }
+#phipps-board .bd-tip span { color: var(--ph-muted); }
+#phipps-board .bd-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+#phipps-board .bd-scroll { overflow-x: auto; padding: 8px 16px; }
+#phipps-board .bd-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 720px; }
+#phipps-board .bd-table th { text-align: left; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ph-violet); padding: 12px 10px; border-bottom: 2px solid var(--ph-line); white-space: nowrap; }
+#phipps-board .bd-table td { padding: 10px; border-bottom: 1px solid var(--ph-line); vertical-align: middle; font-variant-numeric: tabular-nums; }
+#phipps-board .bd-table tbody tr:last-child td { border-bottom: 0; }
+#phipps-board .bd-table .r { text-align: right; }
+#phipps-board .bd-table td.bd-prog { color: var(--ph-muted); white-space: nowrap; }
+#phipps-board .bd-table td.bd-ev { font-weight: 500; }
+#phipps-board .bd-table td.bd-ev a { color: var(--ph-black); text-decoration-color: var(--ph-orange); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+#phipps-board .bd-table td.bd-ev a:hover { color: var(--ph-orange); }
+#phipps-board .bd-chip { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 3px 10px; border-radius: 999px; border: 0; background: #fff; color: var(--ph-muted); white-space: nowrap; }
+#phipps-board .bd-chip.on, #phipps-board .bd-chip.done { background: rgba(146, 200, 62, .28); color: #2F5A10; }
+/* Season status: gentle red for Closed, gentle green for On sale, the site's green button for Running. */
+#phipps-board .bd-chip.st-closed { background: rgba(239, 62, 45, .12); color: #A52417; }
+#phipps-board .bd-chip.st-sale { background: rgba(146, 200, 62, .28); color: #2F5A10; }
+#phipps-board .bd-chip.st-running { background: var(--ph-green); color: var(--ph-black); }
+#phipps-board .bd-bar { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+#phipps-board .bd-bar i { display: inline-block; width: 64px; height: 7px; border-radius: 4px; background: #fff; overflow: hidden; flex: none; }
+#phipps-board .bd-bar i b { display: block; height: 100%; }
+#phipps-board .bd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+#phipps-board .bd-list li { display: grid; grid-template-columns: 92px 1fr auto; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--ph-line); align-items: baseline; font-size: 14px; }
+#phipps-board .bd-list li:last-child { border-bottom: 0; }
+#phipps-board .bd-date { color: var(--ph-muted); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#phipps-board .bd-what { min-width: 0; line-height: 1.45; font-weight: 500; }
+#phipps-board .bd-what small { display: block; color: var(--ph-muted); font-size: 13px; font-weight: 400; margin-top: 2px; }
+#phipps-board .ph-upnext { display: inline-block; margin-left: 8px; background: var(--ph-yellow); color: var(--ph-black); font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; vertical-align: 2px; }
+#phipps-board .bd-docs { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 4px; }
+#phipps-board .bd-docs a { color: var(--ph-black); text-decoration-color: var(--ph-orange); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+#phipps-board .bd-docs em { font-style: normal; color: var(--ph-muted); font-size: 13px; font-weight: 400; }
+#phipps-board .bd-err { color: var(--color-bad); font-size: 14px; }
+#phipps-board .bd-reach { margin: 12px 0; min-height: 96px; }
+#phipps-board .bd-stack { display: flex; flex-direction: column; gap: 16px; min-height: 150px; }
+#phipps-board .bd-stack-row { display: grid; grid-template-columns: 160px 1fr; gap: 16px; align-items: center; }
+#phipps-board .bd-stack-name { min-width: 0; line-height: 1.3; }
+#phipps-board .bd-stack-name b { display: block; font-weight: 700; font-size: 14px; }
+#phipps-board .bd-stack-name span { font-size: 13px; color: var(--ph-muted); font-variant-numeric: tabular-nums; }
+#phipps-board .bd-stack-bar { display: flex; height: 30px; border-radius: 999px; overflow: hidden; min-width: 0; background: #fff; }
+#phipps-board .bd-stack-bar i { display: flex; align-items: center; justify-content: center; min-width: 2px; }
+#phipps-board .bd-stack-bar i span { color: #fff; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 0 3px rgba(0,0,0,.35); }
+@media (max-width: 520px) { #phipps-board .bd-stack-row { grid-template-columns: 1fr; gap: 4px; } }
+#phipps-board .bd-pick { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ph-violet); margin: 0 0 6px; }
+#phipps-board #survey .dash-select { max-width: 100%; margin-bottom: 24px; background-color: #fff; border-radius: 999px; font-family: var(--ph-font); font-weight: 500; }
+#phipps-board .bd-sv { display: flex; flex-direction: column; gap: 24px; min-height: 120px; }
+#phipps-board .bd-sv h3 { font-weight: 700; font-size: 24px; margin: 0; text-wrap: balance; }
+#phipps-board .bd-sv-meta { font-size: 14px; color: var(--ph-muted); margin: 2px 0 0; }
+#phipps-board .bd-sv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+#phipps-board .bd-sv-stat { background: #fff; border-radius: 16px; padding: 14px 16px; min-width: 0; }
+#phipps-board .bd-sv-stat b { display: block; font-weight: 700; font-size: 28px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+#phipps-board .bd-sv-stat span { font-size: 13px; color: var(--ph-muted); line-height: 1.4; display: block; }
+#phipps-board .bd-sv-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px; }
+#phipps-board .bd-sv h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ph-violet); font-weight: 700; margin: 0 0 10px; }
+#phipps-board .bd-hb { display: grid; grid-template-columns: minmax(70px, 38%) 1fr auto; gap: 8px; align-items: center; font-size: 14px; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+#phipps-board .bd-hb i { height: 9px; border-radius: 5px; background: #fff; overflow: hidden; display: block; }
+#phipps-board .bd-hb i b { display: block; height: 100%; border-radius: 5px; }
+#phipps-board .bd-hb em { font-style: normal; color: var(--ph-muted); min-width: 2.5em; text-align: right; }
+#phipps-board .bd-sv p.bd-sv-text { margin: 0; line-height: 1.6; max-width: 68ch; font-size: 15px; }
+#phipps-board .bd-sv-quotes { margin-top: 16px; }
+#phipps-board .bd-sv blockquote { margin: 0 0 10px; padding: 2px 0 2px 14px; border-left: 3px solid var(--ph-orange); font-style: italic; line-height: 1.5; font-size: 15px; }
+#phipps-board .bd-foot summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--ph-black); }
+#phipps-board .bd-foot ul { font-size: 14px; color: var(--ph-muted); line-height: 1.6; max-width: 80ch; padding-left: 18px; }
+@media (max-width: 520px) { #phipps-board .bd-list li { grid-template-columns: 1fr; gap: 2px; } #phipps-board .ph-logo { height: 44px; } #phipps-board .bd-v { font-size: 32px; } }

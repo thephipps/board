@@ -1,0 +1,114 @@
+<div class="bd">
+  <div class="ph-main">
+  <div class="bd-head" id="top">
+    <h1>Phipps Board Dashboard</h1>
+    <p class="bd-sub">Fiscal year 2027 (July 1, 2026 – June 30, 2027) · Figures as of <span data-draw="asof" class="dash-skeleton">—</span></p>
+    <p class="bd-take" id="takeaway">Contributed income stands at <b data-draw="t_income">—</b>, which is <b data-draw="t_goalpct">—</b> of the $652,000 goal and <b data-draw="t_change">—</b> the same point last year. Events hosted this season filled <b data-draw="t_played">—</b> of their seats, and their audience score is <b data-draw="t_rating">—</b>.</p>
+  </div>
+
+  <section class="bd-tiles" id="headline" aria-label="Headline figures">
+    <div class="bd-card" id="tile-income">
+      <p class="bd-k">Contributed income, FY27 to date</p>
+      <p class="bd-v" data-draw="v_income">—</p>
+      <p class="bd-n"><span data-draw="v_goalpct">—</span> of the $652,000 goal · <span data-draw="v_change">—</span> vs. same date last year</p>
+      <div class="bd-meter" data-draw="m_income" aria-hidden="true"></div>
+    </div>
+    <div class="bd-card" id="tile-season">
+      <p class="bd-k">Seats filled, events hosted</p>
+      <p class="bd-v" data-draw="v_played">—</p>
+      <p class="bd-n"><span data-draw="v_played_t">—</span> tickets for <span data-draw="v_played_c">—</span> seats across <span data-draw="v_played_n">—</span> events</p>
+      <div class="bd-meter" data-draw="m_played" aria-hidden="true"></div>
+    </div>
+    <div class="bd-card" id="tile-rating">
+      <p class="bd-k">Audience score, season to date</p>
+      <p class="bd-v" data-draw="v_rating">—</p>
+      <p class="bd-n">responses: <span data-draw="v_resp">—</span>, all events this season</p>
+      <p class="bd-n">Survey average minus 4, times 100. Not a percentage.</p>
+    </div>
+    <div class="bd-card" id="tile-reach">
+      <p class="bd-k">Where ticket buyers live, this season</p>
+      <div class="bd-reach" data-draw="reach_bars"></div>
+      <p class="bd-n">Share of tickets for all events this season, by the buyer's zip code</p>
+    </div>
+    <div class="bd-card" id="tile-board">
+      <p class="bd-k">Board giving, FY27</p>
+      <p class="bd-v"><span data-draw="v_bgave">—</span> <span class="bd-n">of <span data-draw="v_bmembers">—</span> members</span></p>
+      <p class="bd-n">have made a gift this fiscal year. Last year: <span data-draw="v_bprior">—</span> of <span data-draw="v_bprior_m">—</span>.</p>
+      <div class="bd-meter" data-draw="m_board" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section class="bd-sec bd-card" id="fundraising">
+    <h2>Contributed income, month by month</h2>
+    <p class="bd-n">Running total since July 1, compared with the same date last year and the $652,000 goal. Giving is heavy in December and June, so last year's line is a better guide to pace than a straight line to the goal.</p>
+    <ul class="bd-legend" aria-hidden="true">
+      <li><span class="bd-sw" data-series="0"></span>FY2027</li>
+      <li><span class="bd-sw" data-series="1"></span>FY2026</li>
+      <li><span class="bd-sw bd-sw-dash" data-series="2"></span>FY2027 goal</li>
+    </ul>
+    <div class="bd-chart" id="income-chart" data-draw="income_chart"></div>
+  </section>
+
+  <section class="bd-sec" id="season">
+    <h2>The 2026/27 season</h2>
+    <p class="bd-n">Tickets issued for every event, including comps and season-pass seats. Previews and First Look nights are not counted. For events that haven't happened yet, the figure is advance sales. Tucker's Robot was a free event, so it shows the 50 people who came rather than the 75 RSVPs. Underlined event names open that event's audience survey summary, just below the table. A dash in the Score column means fewer than 10 people answered the survey.</p>
+    <div class="bd-card bd-scroll">
+      <table class="bd-table">
+        <thead><tr>
+          <th>Event</th>
+          <th>Program Area</th>
+          <th>Dates</th>
+          <th>Status</th>
+          <th class="r">Tickets</th>
+          <th class="r">Seats</th>
+          <th class="r">Filled</th>
+          <th class="r">Score</th>
+        </tr></thead>
+        <tbody data-draw="season_rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bd-sec bd-card" id="reach">
+    <h2>Where ticket buyers live, by program area</h2>
+    <p class="bd-n">Share of this season's tickets in each program area, by the zip code on the order.</p>
+    <ul class="bd-legend bd-reach-key" aria-hidden="true">
+      <li><span class="bd-sw" data-key="0"></span>Hudson</li>
+      <li><span class="bd-sw" data-key="1"></span>Rest of Wisconsin</li>
+      <li><span class="bd-sw" data-key="2"></span>Minnesota</li>
+      <li><span class="bd-sw" data-key="3"></span>Elsewhere</li>
+    </ul>
+    <div class="bd-stack" data-draw="reach_program"></div>
+  </section>
+
+  <section class="bd-sec bd-card" id="survey">
+    <h2>Audience survey summary</h2>
+    <p class="bd-n">What audiences said in the post-show surveys. Choose an event, or click an underlined name in the table above.</p>
+    <p class="bd-n"><strong>Audience score</strong> is the average star rating minus 4, times 100, so a 4.91 average shows as 91. <strong>Recommend score</strong> comes from asking "How likely are you to recommend the Phipps to a friend?" on a 0 to 10 scale: it is the share who answered 9 or 10, minus the share who answered 0 to 6, so it runs from &minus;100 to +100. Neither one is a percentage. The written summaries cover every comment, and names and contact details are left out.</p>
+    <label class="bd-pick" for="survey-pick">Event</label>
+    <select class="dash-select" id="survey-pick" data-draw="survey_pick" aria-label="Event"></select>
+    <div class="bd-sv" data-draw="survey_detail"></div>
+  </section>
+
+  <div class="bd-two">
+    <section class="bd-sec bd-card" id="coming-up">
+      <h2>Coming up</h2>
+      <p class="bd-n">Events in the next 60 days. A good time to bring a guest.</p>
+      <ul class="bd-list" data-draw="upcoming"></ul>
+    </section>
+  </div>
+
+  <details class="bd-foot" id="notes">
+    <summary>How these numbers are worked out</summary>
+    <ul>
+      <li><strong>Contributed income</strong> follows the finance office's basis: gifts from individuals, businesses, organizations, and foundations, excluding endowment gifts and donated tickets. The William H. Phipps Foundation grant is counted in the year the award was announced, so the grant paid each July belongs to the year before. A Phipps Foundation grant announced during FY2027 will count toward this year once the finance office books it, and is not in these figures yet.</li>
+      <li>These totals come from the Phipps ticketing and donation system and track the finance office's reports closely (FY2026 came within 0.6%). The monthly financial statements in the board packet are the official figures.</li>
+      <li><strong>Seats</strong> are every seat available across all performances: 247 in the John H. Potter Theater and 125 in the Black Box.</li>
+      <li><strong>Audience score</strong> is the post-show survey average minus 4, times 100, the same basis as the post-program reviews and council season summaries. A 4.91 average shows as 91. It is not a percentage. Phipps ratings almost all fall between 4 and 5, so the score spreads them out to show real differences. The season figure pools every survey response.</li>
+      <li>Survey figures with fewer than 10 answers are shown as counts ("5 of 7") rather than percentages. The written survey summaries are drafted by Claude from every comment.</li>
+      <li><strong>Where ticket buyers live</strong> uses the zip code on each ticket order in Ludus, counted by tickets. Hudson means the 54016 zip code, which also covers North Hudson and nearby towns. It appears in the headline card, the program area breakdown, and each event's survey summary. Orders without a zip code are left out.</li>
+      <li>Board giving counts current board members who have made any gift this fiscal year.</li>
+    </ul>
+  </details>
+  </div>
+</div>
