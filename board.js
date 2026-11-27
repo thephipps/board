@@ -86,7 +86,7 @@
   var css = document.createElement('link');
   css.rel = 'stylesheet'; css.href = BASE + 'board.css?v=' + Date.now();
   document.head.appendChild(css);
-  root.innerHTML = '<p class="bd-loading" style="text-align:center;padding:48px 0;color:#5E5755">Loading the board dashboard…</p>';
+  root.innerHTML = '<p class="bd-loading" style="text-align:center;padding:48px 0;color:#5E5755">Loading the latest figures…</p>';
 
   Object.keys(DATASETS).forEach(function (id) { state[id] = { status: 'loading', data: [] }; });
 
@@ -115,6 +115,6 @@
     });
   }).catch(function (e) {
     console.error('Phipps dashboard', e);
-    root.innerHTML = '<p style="text-align:center;padding:48px 0">The board dashboard did not load. Please refresh the page, or contact Ben Thietje.</p>';
+    root.innerHTML = '<p style="text-align:center;padding:48px 0">This page did not load. Please refresh the page, or contact Ben Thietje.</p>';
   });
 })();
