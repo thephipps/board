@@ -17,6 +17,8 @@
   if (!root || root.dataset.started) return;
   root.dataset.started = '1';
 
+  // A fallback only. The live list is window.BD_DATASETS in board-app.js, which is
+  // never cached, so adding a data file never depends on browsers refreshing this one.
   var DATASETS = {
     season: { file: 'data/season_events.csv', format: 'csv' },
     income: { file: 'data/contributed_income_by_day.csv', format: 'csv' },
@@ -91,14 +93,16 @@
   document.head.appendChild(css);
   root.innerHTML = '<p class="bd-loading" style="text-align:center;padding:48px 0;color:#5E5755">Loading the latest figures…</p>';
 
-  Object.keys(DATASETS).forEach(function (id) { state[id] = { status: 'loading', data: [] }; });
-
   Promise.all([get(BASE + 'board.html'), loadScript(D3, !!window.d3)]).then(function (r) {
     root.innerHTML = r[0];
     window.dash = dash;
     window.BD_BASE = BASE;  // where the data files (and posted minutes) live
     // The drawing code registers its calcs and drawings when it runs.
-    return loadScript(BASE + 'board-app.js?v=' + Date.now()).then(drawAll);
+    return loadScript(BASE + 'board-app.js?v=' + Date.now()).then(function () {
+      if (window.BD_DATASETS) DATASETS = window.BD_DATASETS;
+      Object.keys(DATASETS).forEach(function (id) { state[id] = { status: 'loading', data: [] }; });
+      drawAll();
+    });
   }).then(function () {
     return Promise.all(Object.keys(DATASETS).map(function (id) {
       var ds = DATASETS[id];

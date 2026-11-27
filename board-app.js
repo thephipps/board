@@ -1,4 +1,19 @@
-/* Phipps board dashboard: the page's drawing code. Runs after board.js has loaded the data. */
+/* Phipps board dashboard: the page's drawing code. Runs after board.js has loaded the layout. */
+
+// The data files board.js loads. Listed here, not in board.js, because this file is
+// fetched fresh on every visit while browsers may keep board.js for 10 minutes.
+// Add a new data file here (and to publish_board_site.py).
+window.BD_DATASETS = {
+  season: { file: 'data/season_events.csv', format: 'csv' },
+  income: { file: 'data/contributed_income_by_day.csv', format: 'csv' },
+  income_summary: { file: 'data/income_summary.csv', format: 'csv' },
+  board_giving: { file: 'data/board_giving_participation.csv', format: 'csv' },
+  surveys: { file: 'data/survey_summaries.json', format: 'json' },
+  meetings: { file: 'data/board_meetings.csv', format: 'csv' },
+  ticket_links: { file: 'data/ticket_links.csv', format: 'csv' },
+  milestones: { file: 'data/strategic_plan_milestones.csv', format: 'csv' },
+};
+
 (function () {
   // Fixed reference chosen by the board: the FY2027 contributed-income goal.
   window.BD_GOAL = 652000;
