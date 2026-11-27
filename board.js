@@ -94,6 +94,7 @@
   Promise.all([get(BASE + 'board.html'), loadScript(D3, !!window.d3)]).then(function (r) {
     root.innerHTML = r[0];
     window.dash = dash;
+    window.BD_BASE = BASE;  // where the data files (and posted minutes) live
     // The drawing code registers its calcs and drawings when it runs.
     return loadScript(BASE + 'board-app.js?v=' + Date.now()).then(drawAll);
   }).then(function () {

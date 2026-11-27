@@ -456,14 +456,21 @@
     if (d.status === 'error') { const li = document.createElement('li'); li.className = 'bd-err'; li.textContent = 'The meeting schedule did not load.'; ul.append(li); return; }
     if (d.status !== 'ok') return;
     const today = todayISO();
-    const rows = d.data.filter((r) => r.date).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    // Same-day meetings keep the file's order (the board meeting before the members' meeting).
+    const rows = d.data.filter((r) => r.date).map((r, i) => ({ ...r, i })).sort((a, b) => String(a.date).localeCompare(String(b.date)) || a.i - b.i);
     const next = rows.find((r) => r.date >= today);
     for (const r of rows) {
       const li = document.createElement('li');
       if (r.date < today) li.className = 'ph-past';
       const dt = document.createElement('span'); dt.className = 'bd-date'; dt.textContent = fmtDay(parseDay(r.date));
       const w = document.createElement('span'); w.className = 'bd-what'; w.textContent = r.title || 'Board meeting';
-      if (r.note) { const sm = document.createElement('small'); sm.textContent = r.note; w.append(sm); }
+      const sm = document.createElement('small'); sm.textContent = r.time || '4:00 PM';
+      // Approved minutes, once posted beside the data files, link from the meeting.
+      if (r.minutes && /^[\w .,()-]+\.pdf$/i.test(r.minutes)) {
+        const a = document.createElement('a'); a.href = BD_BASE + 'minutes/' + encodeURIComponent(r.minutes); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Minutes';
+        sm.append(' · ', a);
+      }
+      w.append(sm);
       const tag = document.createElement('span');
       if (r === next) { tag.className = 'ph-upnext'; tag.textContent = r.date === today ? 'Today' : 'Next meeting'; }
       li.append(dt, w, tag);
