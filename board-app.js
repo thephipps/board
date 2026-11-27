@@ -151,7 +151,7 @@
       const row = document.createElement('div'); row.className = 'bd-hb';
       const label = document.createElement('span'); label.textContent = r.area;
       const track = document.createElement('i'); const fill = document.createElement('b');
-      fill.style.width = Math.min(100, r.pct) + '%'; fill.style.background = window.BD_C.violet; track.append(fill);
+      fill.style.width = Math.min(100, r.pct) + '%'; fill.style.background = window.BD_C.blue; track.append(fill);
       const val = document.createElement('em'); val.textContent = r.pct + '%';
       val.dataset.source = 'reach'; val.dataset.field = 'pct'; val.dataset.where = 'area=' + encodeURIComponent(r.area);
       row.append(label, track, val); box.append(row);
@@ -419,7 +419,7 @@
       const wrap = el('div'); wrap.append(el('h4', '', title));
       for (const [label, count] of items) {
         const row = el('div', 'bd-hb');
-        const track = el('i'); const fill = el('b'); fill.style.width = (total ? Math.min(100, 100 * count / total) : 0) + '%'; fill.style.background = '#7B0165'; track.append(fill);
+        const track = el('i'); const fill = el('b'); fill.style.width = (total ? Math.min(100, 100 * count / total) : 0) + '%'; fill.style.background = window.BD_C.blue; track.append(fill);
         row.append(el('span', '', label), track, el('em', '', total >= 10 ? Math.round(100 * count / total) + '%' : String(count)));
         wrap.append(row);
       }
