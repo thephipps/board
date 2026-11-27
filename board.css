@@ -25,7 +25,7 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23231F20' stroke-width='2'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 16px center; cursor: pointer; }
 #phipps-board .bd-loading { text-align: center; color: var(--ph-muted); padding: 48px 0; }
-#phipps-board .ph-main { display: flex; flex-direction: column; gap: 40px; width: 100%; max-width: 1500px; margin: 0 auto; padding: 16px 0 8px; box-sizing: border-box; }
+#phipps-board .ph-main { display: flex; flex-direction: column; gap: 40px; width: 100%; max-width: 1500px; margin: 0 auto; padding: 36px 0 36px; box-sizing: border-box; }
 /* The Squarespace section supplies the side gutters and most of the space above and below. */
 
 #phipps-board .bd-head { text-align: center; }
