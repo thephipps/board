@@ -1,0 +1,542 @@
+/*
+ * Phipps class calendar: the page itself.
+ *
+ * Reads every open class live from Jackrabbit's public openings feed and shows
+ * them as a filterable list or a month calendar. Nothing is typed by hand: a
+ * class appears here as soon as it is set up in Jackrabbit, and its spots left
+ * are as current as Jackrabbit's.
+ *
+ * Classes that Jackrabbit lists more than once (a punch card and a semester
+ * option, or one workshop on several dates) are shown as one card with a row
+ * for each option.
+ */
+(function () {
+  'use strict';
+  var root = document.getElementById('phipps-classes');
+  if (!root) return;
+
+  var FEED = 'https://app.jackrabbitclass.com/jr3.0/Openings/OpeningsJson?OrgID=546477';
+  var JR_LIST = 'https://app.jackrabbitclass.com/jr3.0/Openings/OpeningsDirect?OrgID=546477&sort=class';
+  var PHONE = '715-386-2305';
+
+  // Program areas, in brand colors (Brand/README.md). Color is used only for
+  // stripes, dots and fills; text stays black, since Light Green fails contrast.
+  var AREAS = [
+    { id: 'dance', label: 'Dance', color: '#005DAC' },
+    { id: 'wellness', label: 'Movement & Wellness', color: '#009A46' },
+    { id: 'art', label: 'Art', color: '#EF3E2D' },
+    { id: 'pottery', label: 'Pottery', color: '#EF3E2D' },
+    { id: 'music', label: 'Music', color: '#92C83E' },
+    { id: 'theatre', label: 'Theatre', color: '#7B0165' },
+    { id: 'other', label: 'More', color: '#231F20' }
+  ];
+  var AREA = {};
+  AREAS.forEach(function (a) { AREA[a.id] = a; });
+
+  function areaOf(r) {
+    var c1 = String(r.category1 || '').toLowerCase();
+    var c2 = String(r.category2 || '').toLowerCase();
+    if (c1 === 'pottery' || c2 === 'pottery') return 'pottery';
+    if (c1 === 'art') return 'art';
+    if (c1 === 'dance') return /^(tai chi|yoga|cardio)$/.test(c2) ? 'wellness' : 'dance';
+    if (c1 === 'music') return 'music';
+    if (/drama|theat/.test(c1)) return 'theatre';
+    return 'other';
+  }
+
+  // Ages are in months. hi === null means no upper limit.
+  var AGES = [
+    { id: 'little', label: 'Little ones (under 5)', test: function (a) { return a.lo < 60; } },
+    { id: 'kids', label: 'Kids (5–12)', test: function (a) { return a.lo <= 155 && (a.hi === null || a.hi >= 60); } },
+    { id: 'teens', label: 'Teens (13–17)', test: function (a) { return a.lo <= 215 && (a.hi === null || a.hi >= 156); } },
+    { id: 'adults', label: 'Adults', test: function (a) { return a.hi === null; } },
+    { id: 'family', label: 'Grown-up & child', test: function (a, c) { return c.family; } }
+  ];
+  var AGE = {};
+  AGES.forEach(function (a) { AGE[a.id] = a; });
+
+  var DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  var DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  /* ---------- small helpers ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function pd(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function ds(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function fmtDay(s) { var d = pd(s); return MON[d.getMonth()] + ' ' + d.getDate(); }
+  var TODAY = ds(new Date());
+
+  function tp(t) {
+    var p = String(t).split(':'), h = +p[0], m = +p[1] || 0;
+    return { h: h % 12 || 12, m: m, ap: h < 12 ? 'am' : 'pm' };
+  }
+  function tstr(x, ap) { return x.h + (x.m ? ':' + pad(x.m) : '') + (ap ? ' ' + x.ap : ''); }
+  function timeRange(a, b) {
+    if (!a) return '';
+    var x = tp(a);
+    if (!b) return tstr(x, true);
+    var y = tp(b);
+    return x.ap === y.ap ? tstr(x, false) + '–' + tstr(y, true) : tstr(x, true) + '–' + tstr(y, true);
+  }
+  function timeShort(a) { var x = tp(a); return x.h + (x.m ? ':' + pad(x.m) : '') + x.ap; }
+  function price(fee) {
+    if (fee == null) return '';
+    if (+fee === 0) return 'Free';
+    return '$' + (fee % 1 ? (+fee).toFixed(2) : String(+fee));
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+  /* ---------- turning Jackrabbit rows into class cards ---------- */
+
+  // "Figure Drawing - 01/10 [ages 18+]" -> title "Figure Drawing", ages "18+".
+  // "Cardio Dance [ages 18+] 16 week semester" -> option label "16 week semester".
+  function splitName(name) {
+    var n = String(name || '').replace(/\s+/g, ' ').trim();
+    var br = /\[([^\]]*)\]/.exec(n);
+    var before = br ? n.slice(0, br.index).trim() : n;
+    var after = br ? n.slice(br.index + br[0].length).trim() : '';
+    var labels = [], m;
+    before = before.replace(/\s*-?\s*\b\d{1,2}\/\d{1,2}$/, '');
+    after = after.replace(/^\d{1,2}\/\d{1,2}$/, '').replace(/^,\s*/, '');
+    if ((m = /\s*-\s*(all \d+ sessions)$/i.exec(before))) { labels.push(m[1]); before = before.slice(0, m.index); }
+    if ((m = /\s+(AM|PM) session$/i.exec(before))) { labels.push(m[1].toUpperCase() === 'AM' ? 'Morning session' : 'Afternoon session'); before = before.slice(0, m.index); }
+    if ((m = /\s+(Fall|Winter|Spring|Summer)( \d{4})?$/i.exec(before))) { before = before.slice(0, m.index); }
+    if (after) labels.push(after);
+    var label = labels.join(', ');
+    return {
+      title: before.replace(/\s*[-–:]\s*$/, '').trim() || n,
+      label: label ? label.charAt(0).toUpperCase() + label.slice(1) : '',
+      ageText: br ? br[1].replace(/^\s*ages?\s*/i, '').trim() : ''
+    };
+  }
+
+  function isoMonths(s) { var m = /P(\d+)Y(\d+)M/.exec(s || ''); return m ? +m[1] * 12 + +m[2] : null; }
+  function yrs(mo) { return mo < 24 && mo % 12 ? mo + ' mos' : String(Math.floor(mo / 12)); }
+
+  function ageInfo(r, text) {
+    var lo = isoMonths(r.min_age), hi = isoMonths(r.max_age), m;
+    if (hi !== null) hi = hi >= 95 * 12 ? null : hi + (hi % 12 ? 0 : 11);
+    if (lo === null && hi === null && text) {
+      if ((m = /(\d+)\s*(mos?|months?)?\s*[-–]\s*(\d+|adult)/i.exec(text))) {
+        lo = +m[1] * (m[2] ? 1 : 12);
+        hi = /adult/i.test(m[3]) ? null : +m[3] * 12 + 11;
+      } else if ((m = /(\d+)\s*\+/.exec(text))) lo = +m[1] * 12;
+    }
+    var label;
+    if (text) {
+      label = 'Ages ' + text.replace(/\s*[-–]\s*/g, '–').replace(/adult/gi, 'adult').replace(/(\d)\+/, '$1+');
+    } else if (lo === null && hi === null) {
+      label = 'All ages';
+    } else if (hi === null) {
+      label = 'Ages ' + yrs(lo || 0) + '+';
+    } else {
+      label = 'Ages ' + yrs(lo || 0) + '–' + yrs(hi - (hi % 12 === 11 ? 11 : 0)) + (lo !== null && lo < 24 && lo % 12 ? ' yrs' : '');
+    }
+    return { lo: lo === null ? 0 : lo, hi: hi, known: lo !== null || hi !== null, label: label };
+  }
+
+  function makeOption(r, label) {
+    var start = r.start_date, end = r.end_date || r.start_date;
+    var single = start === end;
+    var days = [];
+    DAY_KEYS.forEach(function (k, i) { if (r.meeting_days && r.meeting_days[k]) days.push(i); });
+    // A one-day class goes on its date, whatever weekday Jackrabbit has ticked.
+    if (single || !days.length) days = [pd(start).getDay()];
+    var o = {
+      id: r.id, label: label, start: start, end: end, single: single, days: days,
+      t0: r.start_time || '', t1: r.end_time || '', room: r.room || '',
+      fee: r.tuition ? r.tuition.fee : null,
+      open: r.openings ? r.openings.calculated_openings : null,
+      waitlist: !!r.waitlist, regStart: r.reg_start_date || '',
+      link: String(r.online_reg_link || '').replace(/&amp;/g, '&')
+    };
+    o.dates = [];
+    if (single) o.dates.push(start);
+    else {
+      for (var d = pd(start), e = pd(end), guard = 0; d <= e && guard < 400; d.setDate(d.getDate() + 1), guard++) {
+        if (days.indexOf(d.getDay()) >= 0) o.dates.push(ds(d));
+      }
+    }
+    if (o.regStart && o.regStart > TODAY) o.status = 'soon';
+    else if (o.open !== null && o.open <= 0) o.status = o.waitlist ? 'waitlist' : 'full';
+    else if (o.open !== null && o.open <= 3) o.status = 'low';
+    else o.status = 'ok';
+    return o;
+  }
+
+  function buildCards(rows) {
+    var groups = {}, list = [];
+    rows.forEach(function (r) {
+      if (!r || !r.start_date) return;
+      if ((r.end_date || r.start_date) < TODAY) return;
+      var nm = splitName(r.name);
+      var age = ageInfo(r, nm.ageText);
+      var area = areaOf(r);
+      var key = (area + '|' + nm.title + '|' + age.label).toLowerCase().replace(/\s+/g, ' ');
+      var c = groups[key];
+      if (!c) {
+        c = groups[key] = {
+          key: key, title: nm.title, area: area, age: age, desc: '', teachers: [], options: [],
+          family: String(r.category3 || '').toLowerCase() === 'family'
+        };
+        list.push(c);
+      }
+      if (/with (a |an |registered )?adult/i.test(r.name || '')) c.family = true;
+      // Jackrabbit's descriptions came in with en dashes inside hyphenated words ("hands–on",
+      // "8–week"); show those as hyphens, and leave number ranges like "2–3" alone.
+      var desc = String(r.description || '').trim().replace(/([A-Za-z])–(?=[A-Za-z0-9])|(\d)–(?=[A-Za-z])/g, '$1$2-');
+      if (desc.length > c.desc.length) c.desc = desc;
+      (r.instructors || []).forEach(function (t) { if (c.teachers.indexOf(t) < 0) c.teachers.push(t); });
+      c.options.push(makeOption(r, nm.label));
+    });
+    list.forEach(function (c) {
+      c.options.sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : a.t0 < b.t0 ? -1 : 1; });
+      c.search = [c.title, c.desc, c.teachers.join(' '), AREA[c.area].label, c.options.map(function (o) { return o.label + ' ' + o.room; }).join(' ')].join(' ').toLowerCase();
+    });
+    return list;
+  }
+
+  /* ---------- filters and the address bar ---------- */
+  var S = { area: '', age: '', days: [], open: false, q: '', view: 'list', month: '', sel: '' };
+  var CARDS = [];
+
+  function readURL() {
+    var p = new URLSearchParams(location.search);
+    S.area = AREA[p.get('area')] ? p.get('area') : '';
+    S.age = AGE[p.get('age')] ? p.get('age') : '';
+    S.days = (p.get('day') || '').split(',').map(function (d) { return DAY_KEYS.indexOf(d); }).filter(function (i) { return i >= 0; });
+    S.open = p.get('open') === '1';
+    S.q = p.get('q') || '';
+    S.view = p.get('view') === 'calendar' ? 'cal' : 'list';
+    S.month = /^\d{4}-\d{2}$/.test(p.get('month') || '') ? p.get('month') : '';
+  }
+  function writeURL() {
+    var p = new URLSearchParams(location.search);
+    function set(k, v) { if (v) p.set(k, v); else p.delete(k); }
+    set('area', S.area); set('age', S.age);
+    set('day', S.days.map(function (i) { return DAY_KEYS[i]; }).join(','));
+    set('open', S.open ? '1' : ''); set('q', S.q.trim());
+    set('view', S.view === 'cal' ? 'calendar' : '');
+    set('month', S.view === 'cal' ? S.month : '');
+    var qs = p.toString();
+    try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { /* preview frames */ }
+  }
+
+  function optOk(o) {
+    if (S.days.length && !o.days.some(function (d) { return S.days.indexOf(d) >= 0; })) return false;
+    if (S.open && (o.status === 'full' || o.status === 'waitlist')) return false;
+    return true;
+  }
+  function filtered() {
+    var q = S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var out = [];
+    CARDS.forEach(function (c) {
+      if (S.area && c.area !== S.area) return;
+      if (S.age && c.age.known && !AGE[S.age].test(c.age, c)) return;
+      if (S.age === 'family' && !c.family) return;
+      if (q.length && !q.every(function (w) { return c.search.indexOf(w) >= 0; })) return;
+      var shown = c.options.filter(optOk);
+      if (!shown.length) return;
+      out.push({ c: c, shown: shown });
+    });
+    return out;
+  }
+  function anyFilter() { return !!(S.area || S.age || S.days.length || S.open || S.q.trim()); }
+
+  /* ---------- drawing ---------- */
+  function chip(group, value, label, on, color) {
+    return '<button type="button" class="pc-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-group="' + group + '" data-value="' + esc(value) + '">' +
+      (color ? '<i class="pc-dot" style="background:' + color + '"></i>' : '') + esc(label) + '</button>';
+  }
+
+  function drawShell() {
+    var present = {};
+    CARDS.forEach(function (c) { present[c.area] = true; });
+    var areaChips = chip('area', '', 'All programs', !S.area) + AREAS.filter(function (a) { return present[a.id]; })
+      .map(function (a) { return chip('area', a.id, a.label, S.area === a.id, a.color); }).join('');
+    var ageChips = chip('age', '', 'Any age', !S.age) + AGES.map(function (a) { return chip('age', a.id, a.label, S.age === a.id); }).join('');
+    var dayChips = [1, 2, 3, 4, 5, 6, 0].map(function (i) { return chip('day', String(i), DAY_SHORT[i], S.days.indexOf(i) >= 0); }).join('');
+    root.innerHTML =
+      '<div class="pc">' +
+      '<div class="pc-filters">' +
+      '<div class="pc-top">' +
+      '<label class="pc-search"><span class="pc-sr">Search classes</span><input type="search" placeholder="Search classes or teachers" value="' + esc(S.q) + '"></label>' +
+      '<button type="button" class="pc-ftoggle" aria-expanded="false" aria-controls="pc-fbody">Filters<span class="pc-fcount"></span></button>' +
+      '</div>' +
+      '<div class="pc-fbody" id="pc-fbody">' +
+      '<div class="pc-row"><span class="pc-lbl">Program</span><div class="pc-chips">' + areaChips + '</div></div>' +
+      '<div class="pc-row"><span class="pc-lbl">Who it’s for</span><div class="pc-chips">' + ageChips + '</div></div>' +
+      '<div class="pc-row"><span class="pc-lbl">Day</span><div class="pc-chips">' + dayChips + '</div></div>' +
+      '<div class="pc-row"><span class="pc-lbl"></span>' +
+      '<label class="pc-toggle"><input type="checkbox"' + (S.open ? ' checked' : '') + '><span>Only classes with openings</span></label></div>' +
+      '</div></div>' +
+      '<div class="pc-bar"><div class="pc-views" role="group" aria-label="View">' +
+      '<button type="button" data-view="list">List</button><button type="button" data-view="cal">Calendar</button></div>' +
+      '<p class="pc-count" aria-live="polite"></p></div>' +
+      '<div class="pc-results"></div>' +
+      '<p class="pc-foot">Class details and openings come live from our registration system. Questions? Call the Phipps at ' + PHONE + '.</p>' +
+      '</div>';
+  }
+
+  function syncChips() {
+    root.querySelectorAll('.pc-chip').forEach(function (b) {
+      var g = b.dataset.group, v = b.dataset.value, on;
+      if (g === 'area') on = S.area === v;
+      else if (g === 'age') on = S.age === v;
+      else on = S.days.indexOf(+v) >= 0;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+    });
+    var n = (S.area ? 1 : 0) + (S.age ? 1 : 0) + (S.days.length ? 1 : 0) + (S.open ? 1 : 0);
+    root.querySelector('.pc-fcount').textContent = n ? ' (' + n + ')' : '';
+    root.querySelectorAll('.pc-views button').forEach(function (b) {
+      var on = b.dataset.view === S.view;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+    });
+  }
+
+  function badge(o) {
+    if (o.status === 'soon') return '<span class="pc-badge soon">Registration opens ' + fmtDay(o.regStart) + '</span>';
+    if (o.status === 'full') return '<span class="pc-badge full">Full</span>';
+    if (o.status === 'waitlist') return '<span class="pc-badge full">Full · waitlist open</span>';
+    if (o.status === 'low') return '<span class="pc-badge low">' + plural(o.open, 'spot', 'spots') + ' left</span>';
+    return '';
+  }
+  function regButton(o, title) {
+    if (!o.link || o.status === 'soon' || o.status === 'full') return '';
+    var txt = o.status === 'waitlist' ? 'Join waitlist' : 'Register';
+    return '<a class="pc-reg" href="' + esc(o.link) + '" target="_blank" rel="noopener" aria-label="' + esc(txt + ': ' + title) + '">' + txt + '</a>';
+  }
+  function whenLine(o) {
+    if (o.single) {
+      var d = pd(o.start);
+      return DAY_SHORT[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate();
+    }
+    var names = o.days.map(function (i) { return DAY_LONG[i] + 's'; });
+    return names.length > 1 ? names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1] : names[0];
+  }
+  function datesLine(o) {
+    if (o.single) return '';
+    var started = o.start < TODAY;
+    return (started ? 'Began ' : '') + spanText(o);
+  }
+  // First to last actual meeting, since Jackrabbit's session dates often start or end on another weekday.
+  function spanText(o) {
+    var a = o.dates[0] || o.start, b = o.dates[o.dates.length - 1] || o.end;
+    return fmtDay(a) + ' – ' + fmtDay(b);
+  }
+
+  function optionRow(o, title) {
+    var meta = [datesLine(o), o.room].filter(Boolean).join(' · ');
+    return '<li class="pc-opt">' +
+      '<div class="pc-when"><b>' + esc(whenLine(o)) + (o.t0 ? ', ' + esc(timeRange(o.t0, o.t1)) : '') + '</b>' +
+      (meta ? '<span>' + esc(meta) + '</span>' : '') +
+      (o.label ? '<span class="pc-optlabel">' + esc(o.label) + '</span>' : '') + '</div>' +
+      '<div class="pc-buy"><span class="pc-price">' + esc(price(o.fee)) + '</span>' + badge(o) + regButton(o, title) + '</div>' +
+      '</li>';
+  }
+
+  function cardHTML(item) {
+    var c = item.c, a = AREA[c.area];
+    var desc = c.desc ? c.desc.split(/\n\s*\n|\r\n\s*\r\n/).map(function (p) { return '<p>' + esc(p.trim()) + '</p>'; }).join('') : '';
+    var long = c.desc.length > 200;
+    return '<article class="pc-card" style="--area:' + a.color + '">' +
+      '<div class="pc-tags"><span class="pc-area"><i class="pc-dot" style="background:' + a.color + '"></i>' + esc(a.label) + '</span>' +
+      '<span class="pc-ages">' + esc(c.age.label) + '</span></div>' +
+      '<h3 class="pc-title">' + esc(c.title) + '</h3>' +
+      (c.teachers.length ? '<p class="pc-teach">with ' + esc(c.teachers.join(' & ')) + '</p>' : '') +
+      (desc ? '<div class="pc-desc' + (long ? ' clamp' : '') + '">' + desc + '</div>' +
+        (long ? '<button type="button" class="pc-more" aria-expanded="false">Read more</button>' : '') : '') +
+      '<ul class="pc-opts">' + item.shown.map(function (o) { return optionRow(o, c.title); }).join('') + '</ul>' +
+      '</article>';
+  }
+
+  function drawList(items) {
+    var sections = {}, order = [];
+    items.forEach(function (it) {
+      var next = it.shown.filter(function (o) { return o.start >= TODAY; })[0];
+      var key = next ? next.start.slice(0, 7) : 'under';
+      it.sortKey = next ? next.start + (next.t0 || '') : '';
+      if (!sections[key]) { sections[key] = []; order.push(key); }
+      sections[key].push(it);
+    });
+    order.sort(function (a, b) { return a === 'under' ? 1 : b === 'under' ? -1 : a < b ? -1 : 1; });
+    var thisYear = TODAY.slice(0, 4), thisMonth = TODAY.slice(0, 7);
+    return order.map(function (k) {
+      var items2 = sections[k].sort(function (a, b) {
+        return a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : a.c.title.localeCompare(b.c.title);
+      });
+      var h, note = '';
+      if (k === 'under') {
+        h = 'Already underway';
+        note = '<p class="pc-sec-note">These began earlier in the season and are still meeting.</p>';
+      } else {
+        var y = k.slice(0, 4), m = +k.slice(5, 7) - 1;
+        h = k === thisMonth ? 'Starting this month' : 'Starting in ' + MONTH[m] + (y !== thisYear ? ' ' + y : '');
+      }
+      return '<section class="pc-sec"><h3 class="pc-sec-h">' + h + '</h3>' + note +
+        '<div class="pc-grid">' + items2.map(cardHTML).join('') + '</div></section>';
+    }).join('');
+  }
+
+  function drawCal(items) {
+    // One entry per class per time slot: a punch card and a semester option meeting
+    // at the same hour are the same class on the calendar, with two ways to sign up.
+    var ev = {}, slot = {};
+    items.forEach(function (it) {
+      it.shown.forEach(function (o) {
+        o.dates.forEach(function (d) {
+          var k = d + '|' + it.c.key + '|' + o.t0 + '|' + o.t1;
+          if (slot[k]) { slot[k].opts.push(o); return; }
+          slot[k] = { c: it.c, o: o, opts: [o] };
+          (ev[d] = ev[d] || []).push(slot[k]);
+        });
+      });
+    });
+    Object.keys(ev).forEach(function (d) {
+      ev[d].sort(function (a, b) { return a.o.t0 < b.o.t0 ? -1 : a.o.t0 > b.o.t0 ? 1 : a.c.title.localeCompare(b.c.title); });
+    });
+    var month = S.month || TODAY.slice(0, 7);
+    var y = +month.slice(0, 4), m = +month.slice(5, 7) - 1;
+    var first = new Date(y, m, 1), last = new Date(y, m + 1, 0);
+    var inMonth = function (d) { return d && d.slice(0, 7) === month; };
+    if (!inMonth(S.sel)) {
+      var firstWith = Object.keys(ev).filter(inMonth).sort()[0];
+      S.sel = inMonth(TODAY) && (ev[TODAY] || !firstWith) ? TODAY : (firstWith || ds(first));
+    }
+    var html = '<div class="pc-cal">' +
+      '<div class="pc-cal-nav"><button type="button" class="pc-nav" data-act="prev" aria-label="Previous month">‹</button>' +
+      '<h3 class="pc-cal-h">' + MONTH[m] + ' ' + y + '</h3>' +
+      '<button type="button" class="pc-nav" data-act="next" aria-label="Next month">›</button>' +
+      (month !== TODAY.slice(0, 7) ? '<button type="button" class="pc-today" data-act="today">This month</button>' : '') + '</div>' +
+      '<div class="pc-grid7" role="grid">' +
+      DAY_SHORT.map(function (d) { return '<div class="pc-dow" role="columnheader">' + d + '</div>'; }).join('');
+    for (var i = 0; i < first.getDay(); i++) html += '<div class="pc-cell pc-blank"></div>';
+    for (var day = 1; day <= last.getDate(); day++) {
+      var key = ds(new Date(y, m, day)), list = ev[key] || [];
+      var cls = 'pc-cell' + (key === TODAY ? ' today' : '') + (key === S.sel ? ' sel' : '') + (key < TODAY ? ' past' : '') + (list.length ? '' : ' empty');
+      var chips = list.slice(0, 3).map(function (e) {
+        return '<span class="pc-ev" style="--area:' + AREA[e.c.area].color + '"><b>' + (e.o.t0 ? timeShort(e.o.t0) : '') + '</b> ' + esc(e.c.title) + '</span>';
+      }).join('');
+      var dots = list.slice(0, 6).map(function (e) { return '<i class="pc-dot" style="background:' + AREA[e.c.area].color + '"></i>'; }).join('');
+      html += '<button type="button" class="' + cls + '" data-date="' + key + '" aria-label="' + DAY_LONG[new Date(y, m, day).getDay()] + ', ' + MONTH[m] + ' ' + day + ': ' + plural(list.length, 'class', 'classes') + '">' +
+        '<span class="pc-num">' + day + '</span>' +
+        (list.length ? '<span class="pc-evs">' + chips + (list.length > 3 ? '<span class="pc-moreev">+' + (list.length - 3) + ' more</span>' : '') + '</span>' +
+          '<span class="pc-dots">' + dots + '</span>' : '') +
+        '</button>';
+    }
+    html += '</div>';
+    html += '<p class="pc-cal-note">Dates follow each class’s weekly schedule. Holiday breaks may not show, so check the class details when you register.</p>';
+
+    var sel = ev[S.sel] || [], sd = pd(S.sel);
+    html += '<div class="pc-agenda" aria-live="polite"><h3 class="pc-agenda-h">' + DAY_LONG[sd.getDay()] + ', ' + MONTH[sd.getMonth()] + ' ' + sd.getDate() + '</h3>';
+    if (!sel.length) html += '<p class="pc-empty-day">No classes on this day' + (anyFilter() ? ' that match your filters.' : '.') + '</p>';
+    else html += '<ul class="pc-agenda-list">' + sel.map(function (e) {
+      var o = e.o, c = e.c, many = e.opts.length > 1;
+      var meta = [c.age.label, o.room, c.teachers.length ? 'with ' + c.teachers.join(' & ') : '', many ? '' : o.label].filter(Boolean).join(' · ');
+      var buy = e.opts.map(function (x) {
+        return '<div class="pc-buy">' + (many && x.label ? '<span class="pc-optlabel">' + esc(x.label) + '</span>' : '') +
+          '<span class="pc-price">' + esc(price(x.fee)) + '</span>' + badge(x) + regButton(x, c.title) + '</div>';
+      }).join('');
+      return '<li class="pc-ag" style="--area:' + AREA[c.area].color + '">' +
+        '<div class="pc-ag-time">' + esc(timeRange(o.t0, o.t1)) + '</div>' +
+        '<div class="pc-ag-main"><b>' + esc(c.title) + '</b><span>' + esc(meta) + '</span>' +
+        (!o.single ? '<span>' + esc(whenLine(o) + ', ' + spanText(o)) + '</span>' : '') + '</div>' +
+        '<div class="pc-ag-buys">' + buy + '</div></li>';
+    }).join('') + '</ul>';
+    html += '</div></div>';
+    return html;
+  }
+
+  function draw() {
+    syncChips();
+    var items = filtered();
+    var res = root.querySelector('.pc-results');
+    var count = root.querySelector('.pc-count');
+    count.innerHTML = (items.length ? plural(items.length, 'class', 'classes') : 'No classes') + (anyFilter() ? ' match · <button type="button" class="pc-clear">Clear filters</button>' : '');
+    if (!items.length && S.view === 'list') {
+      res.innerHTML = '<div class="pc-none"><p>No classes match those filters.</p><button type="button" class="pc-clear pc-clear-big">Show all classes</button></div>';
+    } else {
+      res.innerHTML = S.view === 'cal' ? drawCal(items) : drawList(items);
+    }
+    writeURL();
+  }
+
+  /* ---------- interaction ---------- */
+  root.addEventListener('click', function (e) {
+    var t = e.target.closest('button');
+    if (!t || !root.contains(t)) return;
+    if (t.classList.contains('pc-chip')) {
+      var g = t.dataset.group, v = t.dataset.value;
+      if (g === 'area') S.area = v;
+      else if (g === 'age') S.age = v;
+      else if (v === '') S.days = [];
+      else {
+        var i = +v, at = S.days.indexOf(i);
+        if (at >= 0) S.days.splice(at, 1); else S.days.push(i);
+      }
+      draw();
+    } else if (t.classList.contains('pc-ftoggle')) {
+      var f = root.querySelector('.pc-filters'), isOpen = f.classList.toggle('open');
+      t.setAttribute('aria-expanded', isOpen);
+    } else if (t.dataset.view) {
+      S.view = t.dataset.view;
+      draw();
+    } else if (t.classList.contains('pc-clear')) {
+      S.area = ''; S.age = ''; S.days = []; S.open = false; S.q = '';
+      root.querySelector('.pc-search input').value = '';
+      root.querySelector('.pc-toggle input').checked = false;
+      draw();
+    } else if (t.classList.contains('pc-more')) {
+      var d = t.previousElementSibling, open = d.classList.toggle('clamp') === false;
+      t.textContent = open ? 'Show less' : 'Read more';
+      t.setAttribute('aria-expanded', open);
+    } else if (t.dataset.act) {
+      var cur = S.month || TODAY.slice(0, 7), y = +cur.slice(0, 4), m = +cur.slice(5, 7) - 1;
+      if (t.dataset.act === 'today') S.month = '';
+      else {
+        var nd = new Date(y, m + (t.dataset.act === 'next' ? 1 : -1), 1);
+        S.month = ds(nd).slice(0, 7);
+        if (S.month === TODAY.slice(0, 7)) S.month = '';
+      }
+      S.sel = '';
+      draw();
+    } else if (t.dataset.date) {
+      S.sel = t.dataset.date;
+      draw();
+      var ag = root.querySelector('.pc-agenda');
+      if (ag && window.matchMedia('(max-width: 760px)').matches) ag.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+  var typing;
+  root.addEventListener('input', function (e) {
+    if (e.target.type === 'search') {
+      S.q = e.target.value;
+      clearTimeout(typing);
+      typing = setTimeout(draw, 150);
+    }
+  });
+  root.addEventListener('change', function (e) {
+    if (e.target.type === 'checkbox') { S.open = e.target.checked; draw(); }
+  });
+
+  /* ---------- start ---------- */
+  fetch(FEED, { cache: 'no-cache' }).then(function (r) {
+    if (!r.ok) throw new Error('Jackrabbit ' + r.status);
+    return r.json();
+  }).then(function (json) {
+    CARDS = buildCards((json && json.rows) || []);
+    readURL();
+    drawShell();
+    draw();
+  }).catch(function (err) {
+    console.error('Phipps classes', err);
+    root.innerHTML = '<div class="pc"><div class="pc-none"><p>The class list did not load just now. Please refresh the page, or see the <a href="' + JR_LIST + '" target="_blank" rel="noopener">full list of classes</a>.</p></div></div>';
+  });
+})();
