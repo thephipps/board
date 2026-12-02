@@ -603,7 +603,13 @@
     if (!parts.length) parts = [section];
     var html = '';
     Array.prototype.forEach.call(parts, function (p) { if (p.textContent.trim()) html += p.innerHTML; });
-    section.style.display = 'none';
+    // Empty the section rather than remove it. When it is the page's first section,
+    // Squarespace gives it top padding to clear the fixed site header (found 12/02/2026:
+    // removing it slid the "Classes" heading under the header). Keep that padding only.
+    Array.prototype.forEach.call(section.children, function (ch) { ch.style.display = 'none'; });
+    section.style.minHeight = '0';
+    section.style.paddingBottom = '0';
+    if (!section.style.paddingTop) section.style.paddingTop = '0';
     if (!html) return;
     box.innerHTML = html;
     box.hidden = false;
