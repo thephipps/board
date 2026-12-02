@@ -270,8 +270,11 @@
     S.days = (p.get('day') || '').split(',').map(function (d) { return DAY_KEYS.indexOf(d); }).filter(function (i) { return i >= 0; });
     S.open = p.get('open') === '1';
     S.q = p.get('q') || '';
-    S.view = p.get('view') === 'calendar' ? 'cal' : 'list';
-    S.month = /^\d{4}-\d{2}$/.test(p.get('month') || '') ? p.get('month') : '';
+    // Squarespace reserves some link settings for its own pages: "?month=" makes it show an
+    // error page (found 12/01/2026), and "?view=" is used on its blogs. So these two are
+    // named "layout" and "calmonth".
+    S.view = p.get('layout') === 'calendar' ? 'cal' : 'list';
+    S.month = /^\d{4}-\d{2}$/.test(p.get('calmonth') || '') ? p.get('calmonth') : '';
   }
   function writeURL() {
     var p = new URLSearchParams(location.search);
@@ -279,8 +282,8 @@
     set('area', S.areas.join(',')); set('age', S.age);
     set('day', S.days.map(function (i) { return DAY_KEYS[i]; }).join(','));
     set('open', S.open ? '1' : ''); set('q', S.q.trim());
-    set('view', S.view === 'cal' ? 'calendar' : '');
-    set('month', S.view === 'cal' ? S.month : '');
+    set('layout', S.view === 'cal' ? 'calendar' : '');
+    set('calmonth', S.view === 'cal' ? S.month : '');
     var qs = p.toString();
     try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { /* preview frames */ }
   }
