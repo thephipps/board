@@ -179,3 +179,12 @@
   #phipps-classes .pc-ag.has-thumb > :not(.pc-ag-thumb) { grid-column: auto; }
   #phipps-classes .pc-ag.has-thumb .pc-ag-thumb { grid-row: auto; align-self: center; }
 }
+
+/* Announcement: text from the Squarespace section whose Anchor Link is "class-announcement". */
+#phipps-classes .pc-announce { margin-top: 20px; background: #FFF3BF; border-radius: 18px; padding: 14px 22px; font-size: 16px; line-height: 1.5; }
+#phipps-classes .pc-announce[hidden] { display: none; }
+#phipps-classes .pc-announce p { margin: 0; font-size: 16px; line-height: 1.5; }
+#phipps-classes .pc-announce p + p { margin-top: 6px; }
+#phipps-classes .pc-announce strong, #phipps-classes .pc-announce b { font-weight: 700; color: var(--ph-black); }
+#phipps-classes .pc-announce a { color: var(--ph-black); text-decoration: underline; text-decoration-color: var(--ph-orange); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+#phipps-classes .pc-announce + .pc-bar { margin-top: 18px; }

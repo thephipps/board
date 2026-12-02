@@ -398,6 +398,7 @@
       '<div class="pc-row"><span class="pc-lbl"></span>' +
       '<label class="pc-toggle"><input type="checkbox"' + (S.open ? ' checked' : '') + '><span>Only classes with openings</span></label></div>' +
       '</div></div>' +
+      '<div class="pc-announce" role="note" hidden></div>' +
       '<div class="pc-bar"><div class="pc-views" role="group" aria-label="View">' +
       '<button type="button" data-view="list">List</button><button type="button" data-view="cal">Calendar</button></div>' +
       '<p class="pc-count" aria-live="polite"></p></div>' +
@@ -586,6 +587,28 @@
     return html;
   }
 
+  /* ---------- announcement ----------
+   * Staff write the announcement in an ordinary Squarespace text block, in a section
+   * whose Anchor Link (section settings) is "class-announcement". On the live page the
+   * calendar shows that text between the filters and the list, and hides the section.
+   * In the Squarespace editor, scripts don't run, so the section stays where staff edit it.
+   * No such section, or an empty one, means no announcement box.
+   */
+  function showAnnouncement() {
+    var src = document.getElementById('class-announcement');
+    var box = root.querySelector('.pc-announce');
+    if (!src || !box) return;
+    var section = src.closest('section') || src;
+    var parts = section.querySelectorAll('.sqs-html-content');
+    if (!parts.length) parts = [section];
+    var html = '';
+    Array.prototype.forEach.call(parts, function (p) { if (p.textContent.trim()) html += p.innerHTML; });
+    section.style.display = 'none';
+    if (!html) return;
+    box.innerHTML = html;
+    box.hidden = false;
+  }
+
   function draw() {
     syncChips();
     var items = filtered();
@@ -674,6 +697,7 @@
     CARDS = buildCards((json && json.rows) || []);
     readURL();
     drawShell();
+    showAnnouncement();
     draw();
   }).catch(function (err) {
     console.error('Phipps classes', err);
