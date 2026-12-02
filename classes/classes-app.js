@@ -386,6 +386,7 @@
       }).join('') + '</div>';
     root.innerHTML =
       '<div class="pc' + (PHOTOS_ON ? ' pc-photos' : '') + '">' + tiles +
+      '<div class="pc-announce" role="note" hidden></div>' +
       '<div class="pc-filters">' +
       '<div class="pc-top">' +
       '<label class="pc-search"><span class="pc-sr">Search classes</span><input type="search" placeholder="Search classes or teachers" value="' + esc(S.q) + '"></label>' +
@@ -398,12 +399,12 @@
       '<div class="pc-row"><span class="pc-lbl"></span>' +
       '<label class="pc-toggle"><input type="checkbox"' + (S.open ? ' checked' : '') + '><span>Only classes with openings</span></label></div>' +
       '</div></div>' +
-      '<div class="pc-announce" role="note" hidden></div>' +
       '<div class="pc-bar"><div class="pc-views" role="group" aria-label="View">' +
       '<button type="button" data-view="list">List</button><button type="button" data-view="cal">Calendar</button></div>' +
       '<p class="pc-count" aria-live="polite"></p></div>' +
       '<div class="pc-results"></div>' +
       '<p class="pc-foot">Class details and openings come live from our registration system. Questions? Call the Phipps at ' + PHONE + '.</p>' +
+      '<button type="button" class="pc-totop" aria-label="Back to top" hidden><span aria-hidden="true">↑</span> Top</button>' +
       '</div>';
   }
 
@@ -499,8 +500,14 @@
       sections[key].push(it);
     });
     order.sort(function (a, b) { return a === 'under' ? 1 : b === 'under' ? -1 : a < b ? -1 : 1; });
+    // The staff-written "later this season" preview goes after the last month, before "Already underway".
+    if (LATER_HTML) {
+      var at = order.indexOf('under');
+      order.splice(at < 0 ? order.length : at, 0, 'later');
+    }
     var thisYear = TODAY.slice(0, 4), thisMonth = TODAY.slice(0, 7);
     return order.map(function (k) {
+      if (k === 'later') return '<section class="pc-sec pc-later">' + LATER_HTML + '</section>';
       var items2 = sections[k].sort(function (a, b) {
         return a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : a.c.title.localeCompare(b.c.title);
       });
@@ -587,17 +594,19 @@
     return html;
   }
 
-  /* ---------- announcement ----------
-   * Staff write the announcement in an ordinary Squarespace text block, in a section
-   * whose Anchor Link (section settings) is "class-announcement". On the live page the
-   * calendar shows that text between the filters and the list, and hides the section.
-   * In the Squarespace editor, scripts don't run, so the section stays where staff edit it.
-   * No such section, or an empty one, means no announcement box.
+  /* ---------- text staff write in Squarespace ----------
+   * Two kinds, each an ordinary Squarespace text block in its own section, found by the
+   * section's Anchor Link (section settings):
+   *   "class-announcement"  the yellow tab above the filters
+   *   "class-coming-later"  the preview of later classes, after the last month in the list
+   * On the live page the calendar copies the text into place and empties the section.
+   * In the Squarespace editor, scripts don't run, so the sections stay where staff edit them.
+   * No such section, or an empty one, means nothing is shown.
    */
-  function showAnnouncement() {
-    var src = document.getElementById('class-announcement');
-    var box = root.querySelector('.pc-announce');
-    if (!src || !box) return;
+  var LATER_HTML = '';
+  function takeSection(anchor) {
+    var src = document.getElementById(anchor);
+    if (!src) return '';
     var section = src.closest('section') || src;
     var parts = section.querySelectorAll('.sqs-html-content');
     if (!parts.length) parts = [section];
@@ -610,9 +619,28 @@
     section.style.minHeight = '0';
     section.style.paddingBottom = '0';
     if (!section.style.paddingTop) section.style.paddingTop = '0';
-    if (!html) return;
-    box.innerHTML = html;
-    box.hidden = false;
+    return html;
+  }
+  function showStaffText() {
+    var html = takeSection('class-announcement');
+    var box = root.querySelector('.pc-announce');
+    if (html && box) { box.innerHTML = html; box.hidden = false; }
+    LATER_HTML = takeSection('class-coming-later');
+  }
+
+  /* ---------- back to top ----------
+   * A small button that appears once the visitor has scrolled well down the list. */
+  function backToTop() {
+    var btn = root.querySelector('.pc-totop');
+    if (!btn) return;
+    var tick = false;
+    function update() {
+      tick = false;
+      btn.hidden = window.scrollY < Math.max(1200, window.innerHeight * 1.5);
+    }
+    window.addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(update); } }, { passive: true });
+    btn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    update();
   }
 
   function draw() {
@@ -703,7 +731,8 @@
     CARDS = buildCards((json && json.rows) || []);
     readURL();
     drawShell();
-    showAnnouncement();
+    showStaffText();
+    backToTop();
     draw();
   }).catch(function (err) {
     console.error('Phipps classes', err);
