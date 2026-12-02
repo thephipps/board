@@ -196,7 +196,47 @@
     return { lo: lo === null ? 0 : lo, hi: hi, known: lo !== null || hi !== null, label: label };
   }
 
-  function makeOption(r, label) {
+  /* ---------- skipped dates ----------
+   * Staff note a skipped week in the class description in Jackrabbit, in their own
+   * words: "No class Nov 26 or Dec 24 & 31", "No class 11/25.", "NOTE: No class Dec. 22
+   * and 29". This finds those dates, so the calendar leaves them off and the card can
+   * list them. The phrase is taken out of the description text to avoid saying it twice.
+   * A "No class" line with no date it can read is left in the description as written.
+   */
+  var MONTH_NUM = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  function noClass(desc, start, end) {
+    var dates = [], keep = desc, cuts = [];
+    var re = /(?:\bNOTE:\s*)?\bno class(?:es)?\b(?:\s+(?:on|meets?))?:?/gi, m;
+    while ((m = re.exec(desc))) {
+      // Read dates and the words that join them; stop at the first word that is neither.
+      var tok = /\s+|,|&|\band\b|\bor\b|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?|(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?|(\d{1,2})(?:st|nd|rd|th)?\b|\./giy;
+      tok.lastIndex = re.lastIndex;
+      var cur = null, found = [], endAt = re.lastIndex, t;
+      while ((t = tok.exec(desc))) {
+        if (t[1]) cur = MONTH_NUM[t[1].slice(0, 3).toLowerCase()];
+        else if (t[2]) { cur = +t[2] - 1; found.push([cur, +t[3]]); }
+        else if (t[4]) { if (cur === null || +t[4] > 31) break; found.push([cur, +t[4]]); }
+        endAt = tok.lastIndex;
+        if (t[0] === '.') break;  // a full stop on its own ends the note
+      }
+      var inRange = [];
+      found.forEach(function (f) {
+        [+start.slice(0, 4), +end.slice(0, 4)].some(function (y) {
+          var d = new Date(y, f[0], f[1]);
+          if (d.getMonth() !== f[0]) return false;  // no such day, e.g. Feb 30
+          var s = ds(d);
+          if (s >= start && s <= end) { if (inRange.indexOf(s) < 0) inRange.push(s); return true; }
+          return false;
+        });
+      });
+      if (inRange.length) { dates = dates.concat(inRange); cuts.push(desc.slice(m.index, endAt)); }
+    }
+    cuts.forEach(function (c) { keep = keep.replace(c, ' '); });
+    keep = keep.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+\n/g, '\n').trim();
+    return { dates: dates.sort(), desc: keep };
+  }
+
+  function makeOption(r, label, skip) {
     var start = r.start_date, end = r.end_date || r.start_date;
     var single = start === end;
     var days = [];
@@ -218,6 +258,9 @@
         if (days.indexOf(d.getDay()) >= 0) o.dates.push(ds(d));
       }
     }
+    o.skip = (skip || []).filter(function (s) { return o.dates.indexOf(s) >= 0; });
+    o.dates = o.dates.filter(function (s) { return o.skip.indexOf(s) < 0; });
+    o.skipAhead = o.skip.filter(function (s) { return s >= TODAY; });
     if (o.regStart && o.regStart > TODAY) o.status = 'soon';
     else if (o.open !== null && o.open <= 0) o.status = o.waitlist ? 'waitlist' : 'full';
     else if (o.open !== null && o.open <= 3) o.status = 'low';
@@ -247,12 +290,26 @@
       // Jackrabbit's descriptions came in with en dashes inside hyphenated words ("hands–on",
       // "8–week"); show those as hyphens, and leave number ranges like "2–3" alone.
       var desc = String(r.description || '').trim().replace(/([A-Za-z])–(?=[A-Za-z0-9])|(\d)–(?=[A-Za-z])/g, '$1$2-');
-      if (desc.length > c.desc.length) c.desc = desc;
+      var nc = noClass(desc, r.start_date, r.end_date || r.start_date);
+      if (nc.desc.length > c.desc.length) c.desc = nc.desc;
       (r.instructors || []).forEach(function (t) { if (c.teachers.indexOf(t) < 0) c.teachers.push(t); });
-      c.options.push(makeOption(r, nm.label));
+      c.options.push(makeOption(r, nm.label, nc.dates));
     });
     list.forEach(function (c) {
       c.options.sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : a.t0 < b.t0 ? -1 : 1; });
+      // Jackrabbit often lists one class twice (a punch card and a semester, or two
+      // sessions). When only one listing notes a skipped date, it holds for every listing
+      // that meets at the same time in the same room.
+      c.options.forEach(function (o) {
+        c.options.forEach(function (p) {
+          if (p === o || p.t0 !== o.t0 || p.t1 !== o.t1 || p.room !== o.room) return;
+          p.skip.forEach(function (s) {
+            var at = o.dates.indexOf(s);
+            if (at >= 0) { o.dates.splice(at, 1); o.skip.push(s); if (s >= TODAY) o.skipAhead.push(s); }
+          });
+        });
+        o.skip.sort(); o.skipAhead.sort();
+      });
       if (PHOTOS_ON) c.photo = photoFor(c);
       c.search = [c.title, c.desc, c.teachers.join(' '), AREA[c.area].label, c.options.map(function (o) { return o.label + ' ' + o.room; }).join(' ')].join(' ').toLowerCase();
     });
@@ -401,11 +458,15 @@
     return fmtDay(a) + ' – ' + fmtDay(b);
   }
 
+  function skipLine(o) {
+    return o.skipAhead.length ? '<span class="pc-skip">No class ' + esc(o.skipAhead.map(fmtDay).join(', ')) + '</span>' : '';
+  }
+
   function optionRow(o, title) {
     var meta = [datesLine(o), o.room].filter(Boolean).join(' · ');
     return '<li class="pc-opt">' +
       '<div class="pc-when"><b>' + esc(whenLine(o)) + (o.t0 ? ', ' + esc(timeRange(o.t0, o.t1)) : '') + '</b>' +
-      (meta ? '<span>' + esc(meta) + '</span>' : '') +
+      (meta ? '<span>' + esc(meta) + '</span>' : '') + skipLine(o) +
       (o.label ? '<span class="pc-optlabel">' + esc(o.label) + '</span>' : '') + '</div>' +
       '<div class="pc-buy"><span class="pc-price">' + esc(price(o.fee)) + '</span>' + badge(o) + regButton(o, title) + '</div>' +
       '</li>';
@@ -518,7 +579,7 @@
         (c.photo ? img(c.photo, 300, 'pc-ag-thumb') : '') +
         '<div class="pc-ag-time">' + esc(timeRange(o.t0, o.t1)) + '</div>' +
         '<div class="pc-ag-main"><b>' + esc(c.title) + '</b><span>' + esc(meta) + '</span>' +
-        (!o.single ? '<span>' + esc(whenLine(o) + ', ' + spanText(o)) + '</span>' : '') + '</div>' +
+        (!o.single ? '<span>' + esc(whenLine(o) + ', ' + spanText(o)) + '</span>' + skipLine(o) : '') + '</div>' +
         '<div class="pc-ag-buys">' + buy + '</div></li>';
     }).join('') + '</ul>';
     html += '</div></div>';

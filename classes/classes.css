@@ -81,6 +81,7 @@
 #phipps-classes .pc-when { display: flex; flex-direction: column; min-width: 0; flex: 1 1 210px; font-size: 14px; color: var(--ph-muted); }
 #phipps-classes .pc-when b { font-size: 15px; color: var(--ph-black); font-weight: 700; }
 #phipps-classes .pc-optlabel { color: var(--ph-black); font-style: italic; }
+#phipps-classes .pc-skip { color: var(--ph-orange-ink); font-weight: 700; }
 #phipps-classes .pc-buy { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; }
 #phipps-classes .pc-price { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
 #phipps-classes .pc-badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
