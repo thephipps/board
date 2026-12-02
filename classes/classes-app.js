@@ -23,9 +23,12 @@
   // stripes, dots and fills; text stays black, since Light Green fails contrast.
   var AREAS = [
     { id: 'dance', label: 'Dance', color: '#005DAC' },
-    { id: 'wellness', label: 'Movement & Wellness', color: '#009A46' },
+    // Dance, Art, Music and Theatre keep their brand program colors. Pottery and
+    // Movement & Wellness have none of their own, so they take brand Yellow and Teal,
+    // the two colors that look least like the other four.
+    { id: 'wellness', label: 'Movement & Wellness', color: '#00AAAC' },
     { id: 'art', label: 'Art', color: '#EF3E2D' },
-    { id: 'pottery', label: 'Pottery', color: '#EF3E2D' },
+    { id: 'pottery', label: 'Pottery', color: '#FFCF01' },
     { id: 'music', label: 'Music', color: '#92C83E' },
     { id: 'theatre', label: 'Theatre', color: '#7B0165' },
     { id: 'other', label: 'More', color: '#231F20' }
@@ -257,12 +260,12 @@
   }
 
   /* ---------- filters and the address bar ---------- */
-  var S = { area: '', age: '', days: [], open: false, q: '', view: 'list', month: '', sel: '' };
+  var S = { areas: [], age: '', days: [], open: false, q: '', view: 'list', month: '', sel: '' };
   var CARDS = [];
 
   function readURL() {
     var p = new URLSearchParams(location.search);
-    S.area = AREA[p.get('area')] ? p.get('area') : '';
+    S.areas = (p.get('area') || '').split(',').filter(function (a) { return AREA[a]; });
     S.age = AGE[p.get('age')] ? p.get('age') : '';
     S.days = (p.get('day') || '').split(',').map(function (d) { return DAY_KEYS.indexOf(d); }).filter(function (i) { return i >= 0; });
     S.open = p.get('open') === '1';
@@ -273,7 +276,7 @@
   function writeURL() {
     var p = new URLSearchParams(location.search);
     function set(k, v) { if (v) p.set(k, v); else p.delete(k); }
-    set('area', S.area); set('age', S.age);
+    set('area', S.areas.join(',')); set('age', S.age);
     set('day', S.days.map(function (i) { return DAY_KEYS[i]; }).join(','));
     set('open', S.open ? '1' : ''); set('q', S.q.trim());
     set('view', S.view === 'cal' ? 'calendar' : '');
@@ -291,7 +294,7 @@
     var q = S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     var out = [];
     CARDS.forEach(function (c) {
-      if (S.area && c.area !== S.area) return;
+      if (S.areas.length && S.areas.indexOf(c.area) < 0) return;
       if (S.age && c.age.known && !AGE[S.age].test(c.age, c)) return;
       if (S.age === 'family' && !c.family) return;
       if (q.length && !q.every(function (w) { return c.search.indexOf(w) >= 0; })) return;
@@ -301,7 +304,7 @@
     });
     return out;
   }
-  function anyFilter() { return !!(S.area || S.age || S.days.length || S.open || S.q.trim()); }
+  function anyFilter() { return !!(S.areas.length || S.age || S.days.length || S.open || S.q.trim()); }
 
   /* ---------- drawing ---------- */
   function chip(group, value, label, on, color) {
@@ -312,8 +315,8 @@
   function drawShell() {
     var present = {};
     CARDS.forEach(function (c) { present[c.area] = true; });
-    var areaChips = chip('area', '', 'All programs', !S.area) + AREAS.filter(function (a) { return present[a.id]; })
-      .map(function (a) { return chip('area', a.id, a.label, S.area === a.id, a.color); }).join('');
+    var areaChips = chip('area', '', 'All programs', !S.areas.length) + AREAS.filter(function (a) { return present[a.id]; })
+      .map(function (a) { return chip('area', a.id, a.label, S.areas.indexOf(a.id) >= 0, a.color); }).join('');
     var ageChips = chip('age', '', 'Any age', !S.age) + AGES.map(function (a) { return chip('age', a.id, a.label, S.age === a.id); }).join('');
     var dayChips = [1, 2, 3, 4, 5, 6, 0].map(function (i) { return chip('day', String(i), DAY_SHORT[i], S.days.indexOf(i) >= 0); }).join('');
     var tiles = !PHOTOS_ON ? '' :
@@ -346,16 +349,16 @@
   function syncChips() {
     root.querySelectorAll('.pc-chip, .pc-tile').forEach(function (b) {
       var g = b.dataset.group, v = b.dataset.value, on;
-      if (g === 'area') on = S.area === v;
+      if (g === 'area') on = v === '' ? !S.areas.length : S.areas.indexOf(v) >= 0;
       else if (g === 'age') on = S.age === v;
       else on = S.days.indexOf(+v) >= 0;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on);
     });
     var tilesEl = root.querySelector('.pc-tiles');
-    if (tilesEl) tilesEl.classList.toggle('picked', !!S.area);
+    if (tilesEl) tilesEl.classList.toggle('picked', S.areas.length > 0);
     // With photo tiles the program choice sits outside the Filters fold, so it isn't counted there.
-    var n = (S.area && !PHOTOS_ON ? 1 : 0) + (S.age ? 1 : 0) + (S.days.length ? 1 : 0) + (S.open ? 1 : 0);
+    var n = (S.areas.length && !PHOTOS_ON ? 1 : 0) + (S.age ? 1 : 0) + (S.days.length ? 1 : 0) + (S.open ? 1 : 0);
     root.querySelector('.pc-fcount').textContent = n ? ' (' + n + ')' : '';
     root.querySelectorAll('.pc-views button').forEach(function (b) {
       var on = b.dataset.view === S.view;
@@ -539,9 +542,15 @@
     if (!t || !root.contains(t)) return;
     if (t.classList.contains('pc-chip') || t.classList.contains('pc-tile')) {
       var g = t.dataset.group, v = t.dataset.value;
-      // A photo tile works as an on/off switch: clicking the chosen one again shows all programs.
-      if (g === 'area' && t.classList.contains('pc-tile') && S.area === v) S.area = '';
-      else if (g === 'area') S.area = v;
+      // Programs, like days, can be combined (Music and Theatre together). Each button or
+      // photo tile switches its program on or off; "All programs" clears the choice.
+      if (g === 'area') {
+        if (v === '') S.areas = [];
+        else {
+          var ai = S.areas.indexOf(v);
+          if (ai >= 0) S.areas.splice(ai, 1); else S.areas.push(v);
+        }
+      }
       else if (g === 'age') S.age = v;
       else if (v === '') S.days = [];
       else {
@@ -556,7 +565,7 @@
       S.view = t.dataset.view;
       draw();
     } else if (t.classList.contains('pc-clear')) {
-      S.area = ''; S.age = ''; S.days = []; S.open = false; S.q = '';
+      S.areas = []; S.age = ''; S.days = []; S.open = false; S.q = '';
       root.querySelector('.pc-search input').value = '';
       root.querySelector('.pc-toggle input').checked = false;
       draw();
