@@ -687,9 +687,8 @@
       '<div class="pc-remind-btns"><span class="pc-remind-lbl">Add a reminder:</span>' +
       '<a class="pc-remind-btn" href="' + esc(google) + '" target="_blank" rel="noopener">Google Calendar</a>' +
       '<a class="pc-remind-btn" href="' + esc(icsHref) + '" download="phipps-registration-' + key + '.ics">Apple or Outlook</a></div>';
-    // Right under the line that names the date (under the whole list, if it is a list item).
-    if (anchor.closest('li')) anchor = anchor.closest('ul, ol') || anchor;
-    anchor.parentNode.insertBefore(box, anchor.nextSibling);
+    // At the very bottom of the section (Ben, 12/02/2026).
+    sec.appendChild(box);
   }
 
   function backToTop() {
