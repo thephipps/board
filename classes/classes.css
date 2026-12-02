@@ -142,3 +142,39 @@
 #phipps-classes .pc-ag .pc-buy { justify-content: flex-start; }
 #phipps-classes .pc-ag .pc-optlabel { font-size: 14px; }
 @container (min-width: 760px) { #phipps-classes .pc-ag .pc-buy { justify-content: flex-end; } }
+
+/* ---------- Photos (only when the page has data-photos="on") ---------- */
+/* Program tiles: the photo front door, above the filters. Six across when wide, three when narrow. */
+#phipps-classes .pc-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+@container (min-width: 640px) { #phipps-classes .pc-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; } }
+@container (min-width: 1100px) { #phipps-classes .pc-tiles { gap: 16px; margin-bottom: 20px; } }
+#phipps-classes .pc-tile { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: var(--ph-cream);
+  box-shadow: 0 2px 10px rgba(35, 31, 32, .12); transition: transform .15s, opacity .15s, filter .15s; }
+@container (min-width: 640px) { #phipps-classes .pc-tile { aspect-ratio: 1 / 1; } }
+@container (min-width: 1100px) { #phipps-classes .pc-tile { aspect-ratio: 4 / 5; border-radius: 22px; } }
+#phipps-classes .pc-tile-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+#phipps-classes .pc-tile::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(35, 31, 32, .82) 0%, rgba(35, 31, 32, .25) 45%, rgba(35, 31, 32, 0) 70%); }
+#phipps-classes .pc-tile::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--area); z-index: 2; }
+#phipps-classes .pc-tile-name { position: absolute; left: 10px; right: 8px; bottom: 12px; z-index: 1; color: #fff; font-weight: 700; font-size: 14px; line-height: 1.15; text-align: left; text-wrap: balance; }
+@container (min-width: 1100px) { #phipps-classes .pc-tile-name { left: 16px; bottom: 18px; font-size: 19px; } }
+#phipps-classes .pc-tile:hover .pc-tile-img { transform: scale(1.05); }
+#phipps-classes .pc-tiles.picked .pc-tile { opacity: .45; filter: grayscale(.7); }
+#phipps-classes .pc-tiles.picked .pc-tile.on { opacity: 1; filter: none; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--ph-black); }
+#phipps-classes .pc-tiles.picked .pc-tile:hover { opacity: 1; filter: none; }
+
+/* Card thumbnail beside the class name. */
+#phipps-classes .pc-head { display: flex; gap: 16px; align-items: flex-start; }
+#phipps-classes .pc-head-text { flex: 1; min-width: 0; }
+#phipps-classes .pc-thumb { flex: none; width: 92px; height: 92px; border-radius: 16px; object-fit: cover; display: block; background: #fff; }
+@container (max-width: 520px) { #phipps-classes .pc-thumb { width: 72px; height: 72px; border-radius: 14px; } }
+
+/* Calendar day list thumbnail. */
+#phipps-classes .pc-ag-thumb { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; display: block; }
+#phipps-classes .pc-ag.has-thumb { grid-template-columns: 56px 1fr; }
+#phipps-classes .pc-ag.has-thumb > :not(.pc-ag-thumb) { grid-column: 2; }
+#phipps-classes .pc-ag.has-thumb .pc-ag-thumb { grid-row: 1 / span 3; align-self: start; }
+@container (min-width: 760px) {
+  #phipps-classes .pc-ag.has-thumb { grid-template-columns: 56px 150px 1fr auto; }
+  #phipps-classes .pc-ag.has-thumb > :not(.pc-ag-thumb) { grid-column: auto; }
+  #phipps-classes .pc-ag.has-thumb .pc-ag-thumb { grid-row: auto; align-self: center; }
+}

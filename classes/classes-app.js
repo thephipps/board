@@ -55,6 +55,59 @@
   var AGE = {};
   AGES.forEach(function (a) { AGE[a.id] = a; });
 
+  /* ---------- photos (optional) ----------
+   * Turned on per page: <div id="phipps-classes" data-photos="on">. Without it the
+   * page looks exactly as it did before photos were added.
+   * The photos are the category pictures already on thephipps.org/classes, which
+   * Squarespace hosts. Each class gets one by its Jackrabbit Category2, with a
+   * fallback for its program area. To change a picture, change its address here.
+   */
+  var PHOTOS_ON = root.getAttribute('data-photos') === 'on';
+  var SQ = 'https://images.squarespace-cdn.com/content/v1/678692d8e9ba3e01ad833141/';
+  var PHOTO = {
+    ballet: SQ + '08ec2151-06ac-4fe0-83da-f283220c8752/D93E0787-2AB4-4688-BA49-59A95E821159.jpeg',
+    tap: SQ + 'ea335b74-3f23-4961-96d3-9ea32fc041e2/Photo+Dec+21%2C+1+58+28+AMopt.jpg',
+    littles: SQ + 'cb63d828-1123-4b6e-99dc-94543bd8ddc3/Photo+Dec+21%2C+4+06+05+AMopt.jpg',
+    cardio: SQ + 'f0043a36-cfd9-4e88-847d-56063289bf96/Photo+Dec+21%2C+2+09+48+AM+%281%29opt.jpg',
+    adultDance: SQ + 'c4948a25-6643-4353-accb-8aa4224f5663/photo+dec+21%2C+2+05+48+am+%281%29.jpg',
+    musical: SQ + 'ba0fbd0f-881d-44f8-afab-7962e02ed0cc/Photo+Dec+21%2C+2+53+31+AM+%281%29opt.jpg',
+    wellness: SQ + '5b6d52b6-9997-4bea-885b-5640b1ca1dc4/0052238E-97A7-4A4A-A739-3B979AE616FA.jpeg',
+    pottery: SQ + '34d661eb-f25d-4a5f-bb92-febffe538cd5/pottery+night+out+2+edit.jpg',
+    painting: SQ + '8339b5ef-3443-4f27-9b3f-8e767021084b/PXL_20241205_174633028opt.jpg',
+    drawing: SQ + '1319ecff-538d-4dae-b765-aef6a48dc98a/IMG_20190710_103307.jpg',
+    textile: SQ + '85d2d116-5cf6-4d2d-99d8-363dc1608b89/20260303_114119.jpg',
+    adultArt: SQ + 'b9f98445-7aff-4667-8281-b7033435449e/PXL_20241205_174652179opt.jpg',
+    kidsArt: SQ + 'bc495bb7-07bd-488f-94bb-6cf6639f3d03/PXL_20240501_201124818opt.jpg',
+    music: SQ + 'd3428873-8731-4e66-ac39-71992e1810d9/PXL_20260624_200517868.jpg',
+    kidsTheatre: SQ + 'be20defc-1062-475e-b692-8ba500072e91/Theater+camp+edit.jpg',
+    adultTheatre: SQ + '67e660d2-e430-4bf5-8970-9b64fa3b9fdc/actor+workshop.jpg'
+  };
+  // Jackrabbit Category2 -> photo. Kids' and adults' versions where both exist.
+  var CAT2_PHOTO = {
+    'ballet': 'ballet', 'tap': 'tap', 'preballet-tap': 'littles', 'diapers': 'littles', 'littles dance': 'littles',
+    'cardio': 'cardio', 'yoga': 'wellness', 'tai chi': 'wellness', 'musical theater dance': 'musical',
+    'dance special': ['littles', 'adultDance'], 'pottery': 'pottery', 'painting': 'painting', 'drawing': 'drawing',
+    'multimedia': ['kidsArt', 'textile'], 'music': 'music'
+  };
+  var AREA_PHOTO = {
+    dance: ['littles', 'adultDance'], wellness: 'wellness', art: ['kidsArt', 'adultArt'], pottery: 'pottery',
+    music: 'music', theatre: ['kidsTheatre', 'adultTheatre'], other: 'adultArt'
+  };
+  // The big program buttons at the top.
+  var TILE_PHOTO = { dance: 'ballet', wellness: 'wellness', art: 'kidsArt', pottery: 'pottery', music: 'music', theatre: 'kidsTheatre', other: 'adultArt' };
+
+  function photoFor(c) {
+    if (/nutcracker/i.test(c.title)) return PHOTO.ballet;
+    var kids = c.family || (c.age.hi !== null && c.age.hi < 240);  // any upper age limit of 19 or under
+    var pick = CAT2_PHOTO[c.cat2] || AREA_PHOTO[c.area] || 'adultArt';
+    if (typeof pick !== 'string') pick = kids ? pick[0] : pick[1];
+    return PHOTO[pick];
+  }
+  function img(url, width, cls) {
+    // The tiles are on screen at once, so only the thumbnails further down wait to load.
+    return '<img class="' + cls + '" src="' + esc(url) + '?format=' + width + 'w" alt=""' + (cls === 'pc-tile-img' ? '' : ' loading="lazy"') + ' decoding="async">';
+  }
+
   var DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
   var DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -182,6 +235,7 @@
       if (!c) {
         c = groups[key] = {
           key: key, title: nm.title, area: area, age: age, desc: '', teachers: [], options: [],
+          cat2: String(r.category2 || '').toLowerCase().trim(),
           family: String(r.category3 || '').toLowerCase() === 'family'
         };
         list.push(c);
@@ -196,6 +250,7 @@
     });
     list.forEach(function (c) {
       c.options.sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : a.t0 < b.t0 ? -1 : 1; });
+      if (PHOTOS_ON) c.photo = photoFor(c);
       c.search = [c.title, c.desc, c.teachers.join(' '), AREA[c.area].label, c.options.map(function (o) { return o.label + ' ' + o.room; }).join(' ')].join(' ').toLowerCase();
     });
     return list;
@@ -261,15 +316,20 @@
       .map(function (a) { return chip('area', a.id, a.label, S.area === a.id, a.color); }).join('');
     var ageChips = chip('age', '', 'Any age', !S.age) + AGES.map(function (a) { return chip('age', a.id, a.label, S.age === a.id); }).join('');
     var dayChips = [1, 2, 3, 4, 5, 6, 0].map(function (i) { return chip('day', String(i), DAY_SHORT[i], S.days.indexOf(i) >= 0); }).join('');
+    var tiles = !PHOTOS_ON ? '' :
+      '<div class="pc-tiles" role="group" aria-label="Program">' + AREAS.filter(function (a) { return present[a.id]; }).map(function (a) {
+        return '<button type="button" class="pc-tile" style="--area:' + a.color + '" data-group="area" data-value="' + a.id + '" aria-pressed="false">' +
+          img(PHOTO[TILE_PHOTO[a.id]], 750, 'pc-tile-img') + '<span class="pc-tile-name">' + esc(a.label) + '</span></button>';
+      }).join('') + '</div>';
     root.innerHTML =
-      '<div class="pc">' +
+      '<div class="pc' + (PHOTOS_ON ? ' pc-photos' : '') + '">' + tiles +
       '<div class="pc-filters">' +
       '<div class="pc-top">' +
       '<label class="pc-search"><span class="pc-sr">Search classes</span><input type="search" placeholder="Search classes or teachers" value="' + esc(S.q) + '"></label>' +
       '<button type="button" class="pc-ftoggle" aria-expanded="false" aria-controls="pc-fbody">Filters<span class="pc-fcount"></span></button>' +
       '</div>' +
       '<div class="pc-fbody" id="pc-fbody">' +
-      '<div class="pc-row"><span class="pc-lbl">Program</span><div class="pc-chips">' + areaChips + '</div></div>' +
+      (PHOTOS_ON ? '' : '<div class="pc-row"><span class="pc-lbl">Program</span><div class="pc-chips">' + areaChips + '</div></div>') +
       '<div class="pc-row"><span class="pc-lbl">Who it’s for</span><div class="pc-chips">' + ageChips + '</div></div>' +
       '<div class="pc-row"><span class="pc-lbl">Day</span><div class="pc-chips">' + dayChips + '</div></div>' +
       '<div class="pc-row"><span class="pc-lbl"></span>' +
@@ -284,7 +344,7 @@
   }
 
   function syncChips() {
-    root.querySelectorAll('.pc-chip').forEach(function (b) {
+    root.querySelectorAll('.pc-chip, .pc-tile').forEach(function (b) {
       var g = b.dataset.group, v = b.dataset.value, on;
       if (g === 'area') on = S.area === v;
       else if (g === 'age') on = S.age === v;
@@ -292,7 +352,10 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on);
     });
-    var n = (S.area ? 1 : 0) + (S.age ? 1 : 0) + (S.days.length ? 1 : 0) + (S.open ? 1 : 0);
+    var tilesEl = root.querySelector('.pc-tiles');
+    if (tilesEl) tilesEl.classList.toggle('picked', !!S.area);
+    // With photo tiles the program choice sits outside the Filters fold, so it isn't counted there.
+    var n = (S.area && !PHOTOS_ON ? 1 : 0) + (S.age ? 1 : 0) + (S.days.length ? 1 : 0) + (S.open ? 1 : 0);
     root.querySelector('.pc-fcount').textContent = n ? ' (' + n + ')' : '';
     root.querySelectorAll('.pc-views button').forEach(function (b) {
       var on = b.dataset.view === S.view;
@@ -346,11 +409,12 @@
     var c = item.c, a = AREA[c.area];
     var desc = c.desc ? c.desc.split(/\n\s*\n|\r\n\s*\r\n/).map(function (p) { return '<p>' + esc(p.trim()) + '</p>'; }).join('') : '';
     var long = c.desc.length > 200;
-    return '<article class="pc-card" style="--area:' + a.color + '">' +
-      '<div class="pc-tags"><span class="pc-area"><i class="pc-dot" style="background:' + a.color + '"></i>' + esc(a.label) + '</span>' +
+    var head = '<div class="pc-tags"><span class="pc-area"><i class="pc-dot" style="background:' + a.color + '"></i>' + esc(a.label) + '</span>' +
       '<span class="pc-ages">' + esc(c.age.label) + '</span></div>' +
       '<h3 class="pc-title">' + esc(c.title) + '</h3>' +
-      (c.teachers.length ? '<p class="pc-teach">with ' + esc(c.teachers.join(' & ')) + '</p>' : '') +
+      (c.teachers.length ? '<p class="pc-teach">with ' + esc(c.teachers.join(' & ')) + '</p>' : '');
+    if (c.photo) head = '<div class="pc-head"><div class="pc-head-text">' + head + '</div>' + img(c.photo, 300, 'pc-thumb') + '</div>';
+    return '<article class="pc-card" style="--area:' + a.color + '">' + head +
       (desc ? '<div class="pc-desc' + (long ? ' clamp' : '') + '">' + desc + '</div>' +
         (long ? '<button type="button" class="pc-more" aria-expanded="false">Read more</button>' : '') : '') +
       '<ul class="pc-opts">' + item.shown.map(function (o) { return optionRow(o, c.title); }).join('') + '</ul>' +
@@ -444,7 +508,8 @@
         return '<div class="pc-buy">' + (many && x.label ? '<span class="pc-optlabel">' + esc(x.label) + '</span>' : '') +
           '<span class="pc-price">' + esc(price(x.fee)) + '</span>' + badge(x) + regButton(x, c.title) + '</div>';
       }).join('');
-      return '<li class="pc-ag" style="--area:' + AREA[c.area].color + '">' +
+      return '<li class="pc-ag' + (c.photo ? ' has-thumb' : '') + '" style="--area:' + AREA[c.area].color + '">' +
+        (c.photo ? img(c.photo, 300, 'pc-ag-thumb') : '') +
         '<div class="pc-ag-time">' + esc(timeRange(o.t0, o.t1)) + '</div>' +
         '<div class="pc-ag-main"><b>' + esc(c.title) + '</b><span>' + esc(meta) + '</span>' +
         (!o.single ? '<span>' + esc(whenLine(o) + ', ' + spanText(o)) + '</span>' : '') + '</div>' +
@@ -472,9 +537,11 @@
   root.addEventListener('click', function (e) {
     var t = e.target.closest('button');
     if (!t || !root.contains(t)) return;
-    if (t.classList.contains('pc-chip')) {
+    if (t.classList.contains('pc-chip') || t.classList.contains('pc-tile')) {
       var g = t.dataset.group, v = t.dataset.value;
-      if (g === 'area') S.area = v;
+      // A photo tile works as an on/off switch: clicking the chosen one again shows all programs.
+      if (g === 'area' && t.classList.contains('pc-tile') && S.area === v) S.area = '';
+      else if (g === 'area') S.area = v;
       else if (g === 'age') S.age = v;
       else if (v === '') S.days = [];
       else {

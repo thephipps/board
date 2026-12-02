@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Class Calendar Preview (photos)</title>
+<style>
+  /* A stand-in for a thephipps.org page, for testing only. On the real site,
+     Squarespace supplies the header, menu, fonts and side gutters. */
+  :root { color-scheme: light; }
+  body { margin: 0; background: #fff; color: #231F20; font-family: "Avenir Next", Avenir, "Segoe UI", Arial, sans-serif; }
+  .fake-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 4vw; border-bottom: 1px solid #E3DDD8; }
+  .fake-head b { font-size: 22px; }
+  .fake-head nav { display: flex; gap: 22px; font-size: 15px; }
+  .fake-title { text-align: center; padding: 48px 4vw 8px; }
+  .fake-title h1 { font-size: clamp(30px, 5vw, 46px); margin: 0 0 8px; }
+  .fake-title p { margin: 0; color: #5E5755; font-size: 17px; }
+  .fake-section { padding: 16px 4vw 48px; }
+  .test-bar { background: #FFCF01; color: #231F20; text-align: center; font-size: 14px; padding: 8px 16px; }
+  @media (max-width: 600px) { .fake-head nav { display: none; } .fake-section, .fake-head, .fake-title { padding-left: 16px; padding-right: 16px; } }
+</style>
+</head>
+<body>
+  <div class="test-bar"><b>Test version with photos.</b> Not on thephipps.org yet. The classes, spots left and Register buttons are real.</div>
+  <header class="fake-head"><b>The Phipps</b><nav><span>Events</span><span>Classes</span><span>Galleries</span><span>Support</span></nav></header>
+  <div class="fake-title"><h1>Classes</h1><p>Dance, art, pottery, music and theatre for every age.</p></div>
+  <section class="fake-section">
+    <!-- This is exactly what the Squarespace Code Block will hold (with the GitHub Pages address). -->
+    <div id="phipps-classes" data-photos="on"></div>
+    <script src="classes.js"></script>
+  </section>
+</body>
+</html>
