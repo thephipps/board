@@ -612,6 +612,10 @@
     if (!parts.length) parts = [section];
     var html = '';
     Array.prototype.forEach.call(parts, function (p) { if (p.textContent.trim()) html += p.innerHTML; });
+    // Inside Squarespace's editor the page runs in a frame, and the preview keeps whatever
+    // this script did when edit mode opens. Hiding the section there left staff nothing to
+    // edit (found 12/02/2026), so in a frame the section is left as it is.
+    if (window.self !== window.top) return html;
     // Empty the section rather than remove it. When it is the page's first section,
     // Squarespace gives it top padding to clear the fixed site header (found 12/02/2026:
     // removing it slid the "Classes" heading under the header). Keep that padding only.
