@@ -634,6 +634,64 @@
 
   /* ---------- back to top ----------
    * A small button that appears once the visitor has scrolled well down the list. */
+  /* ---------- registration reminder ----------
+   * In the staff-written "coming later" section, finds the line that says registration
+   * opens on a date ("Spring registration opens Wednesday, February 3, 2027") and adds,
+   * right under it, a countdown and buttons that put a reminder in the visitor's own
+   * calendar. Change the date in Squarespace and these follow. After the date, they go away.
+   */
+  var MONTH_FULL = { january: 0, february: 1, march: 2, april: 3, may: 4, june: 5, july: 6, august: 7, september: 8, october: 9, november: 10, december: 11 };
+  function addRegistrationReminder(sec) {
+    if (!sec) return;
+    var dateRe = /registration opens[^.]*?\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/i;
+    // Read one line at a time: the section's text as a whole runs the heading into the next line.
+    var anchor = null, m = null;
+    Array.prototype.forEach.call(sec.querySelectorAll('p, li, h1, h2, h3, h4'), function (el) {
+      if (!anchor && (m = dateRe.exec(el.textContent))) anchor = el;
+    });
+    if (!anchor) return;
+    m = dateRe.exec(anchor.textContent);
+    var mon = m[1].toLowerCase();
+    var mi = MONTH_FULL[Object.keys(MONTH_FULL).filter(function (k) { return k.indexOf(mon) === 0; })[0]];
+    var day = new Date(+m[3], mi, +m[2]);
+    if (day.getMonth() !== mi) return;
+    var key = ds(day);
+    if (key < TODAY) return;
+    var left = Math.round((pd(key) - pd(TODAY)) / 86400000);
+    var when = left === 0 ? 'Registration opens today!' : left === 1 ? 'Registration opens tomorrow!' : 'Registration opens in ' + left + ' days.';
+
+    var season = ((/\b(spring|summer|fall|winter)\s+(class\s+)?registration opens/i.exec(anchor.textContent) || [])[1] || '').toLowerCase();
+    var title = 'Phipps ' + (season ? season + ' ' : '') + 'class registration opens';
+    var page = location.origin + location.pathname;
+    var details = (season ? season.charAt(0).toUpperCase() + season.slice(1) + ' class' : 'Class') +
+      ' registration opens today at the Phipps Center for the Arts. See classes and register: ' + page;
+    var place = 'Phipps Center for the Arts, 109 Locust Street, Hudson, WI 54016';
+    var next = new Date(day); next.setDate(next.getDate() + 1);
+    var d0 = key.replace(/-/g, ''), d1 = ds(next).replace(/-/g, '');
+
+    var google = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) +
+      '&dates=' + d0 + '/' + d1 + '&details=' + encodeURIComponent(details) + '&location=' + encodeURIComponent(place);
+    // An all-day event with a 9 a.m. alert, for Apple Calendar, Outlook and most others.
+    var icsText = function (s) { return s.replace(/[\\;,]/g, '\\$&'); };
+    var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Phipps Center for the Arts//Classes//EN', 'BEGIN:VEVENT',
+      'UID:phipps-registration-' + d0 + '@thephipps.org', 'DTSTAMP:' + TODAY.replace(/-/g, '') + 'T000000Z',
+      'DTSTART;VALUE=DATE:' + d0, 'DTEND;VALUE=DATE:' + d1, 'SUMMARY:' + icsText(title), 'DESCRIPTION:' + icsText(details),
+      'LOCATION:' + icsText(place), 'URL:' + page,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsText(title), 'TRIGGER:PT9H', 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    var icsHref = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+
+    var box = document.createElement('div');
+    box.className = 'pc-remind';
+    box.innerHTML = '<p class="pc-countdown">' + when + '</p>' +
+      '<div class="pc-remind-btns"><span class="pc-remind-lbl">Add a reminder:</span>' +
+      '<a class="pc-remind-btn" href="' + esc(google) + '" target="_blank" rel="noopener">Google Calendar</a>' +
+      '<a class="pc-remind-btn" href="' + esc(icsHref) + '" download="phipps-registration-' + key + '.ics">Apple or Outlook</a></div>';
+    // Right under the line that names the date (under the whole list, if it is a list item).
+    if (anchor.closest('li')) anchor = anchor.closest('ul, ol') || anchor;
+    anchor.parentNode.insertBefore(box, anchor.nextSibling);
+  }
+
   function backToTop() {
     var btn = root.querySelector('.pc-totop');
     if (!btn) return;
@@ -657,6 +715,7 @@
       res.innerHTML = '<div class="pc-none"><p>No classes match those filters.</p><button type="button" class="pc-clear pc-clear-big">Show all classes</button></div>';
     } else {
       res.innerHTML = S.view === 'cal' ? drawCal(items) : drawList(items);
+      addRegistrationReminder(res.querySelector('.pc-later'));
     }
     writeURL();
   }

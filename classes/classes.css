@@ -212,3 +212,13 @@
   box-shadow: 0 4px 14px rgba(35, 31, 32, .25); }
 #phipps-classes .pc-totop[hidden] { display: none; }
 #phipps-classes .pc-totop:hover { background: var(--ph-orange); }
+
+/* Registration reminder: countdown and add-to-calendar buttons in the "coming later" section. */
+#phipps-classes .pc-remind { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px;
+  background: #fff; border-radius: 16px; padding: 12px 16px; margin: 4px 0 16px; }
+#phipps-classes .pc-countdown { margin: 0; font-weight: 700; font-size: 17px; color: var(--ph-black); }
+#phipps-classes .pc-remind-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#phipps-classes .pc-remind-lbl { font-size: 14px; color: var(--ph-muted); }
+#phipps-classes .pc-later a.pc-remind-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px;
+  border: 2px solid var(--ph-black); font-size: 14px; font-weight: 700; text-decoration: none; color: var(--ph-black); background: #fff; white-space: nowrap; }
+#phipps-classes .pc-later a.pc-remind-btn:hover { background: var(--ph-black); color: #fff; }
