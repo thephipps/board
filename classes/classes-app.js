@@ -685,8 +685,8 @@
     box.className = 'pc-remind';
     box.innerHTML = '<p class="pc-countdown">' + when + '</p>' +
       '<div class="pc-remind-btns"><span class="pc-remind-lbl">Add a reminder:</span>' +
-      '<a class="pc-remind-btn" href="' + esc(google) + '" target="_blank" rel="noopener">Google Calendar</a>' +
-      '<a class="pc-remind-btn" href="' + esc(icsHref) + '" download="phipps-registration-' + key + '.ics">Apple or Outlook</a></div>';
+      '<a class="pc-remind-btn" href="' + esc(google) + '" target="_blank" rel="noopener"><span class="pc-remind-add">Add to </span>Google Calendar</a>' +
+      '<a class="pc-remind-btn" href="' + esc(icsHref) + '" download="phipps-registration-' + key + '.ics"><span class="pc-remind-add">Add to </span>Apple or Outlook</a></div>';
     // At the very bottom of the section (Ben, 12/02/2026).
     sec.appendChild(box);
   }

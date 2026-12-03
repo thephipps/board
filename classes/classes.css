@@ -221,6 +221,16 @@
 #phipps-classes .pc-later .pc-countdown { margin: 0; font-weight: 700; font-size: 17px; line-height: 1.3; color: var(--ph-black); }
 #phipps-classes .pc-remind-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 #phipps-classes .pc-remind-lbl { font-size: 14px; color: var(--ph-muted); }
-#phipps-classes .pc-later a.pc-remind-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px;
+#phipps-classes .pc-later a.pc-remind-btn { display: inline-flex; align-items: center; gap: 0; padding: 8px 16px; border-radius: 999px;
   border: 2px solid var(--ph-black); font-size: 14px; font-weight: 700; text-decoration: none; color: var(--ph-black); background: #fff; white-space: nowrap; }
 #phipps-classes .pc-later a.pc-remind-btn:hover { background: var(--ph-black); color: #fff; }
+#phipps-classes .pc-remind-add { display: none; white-space: pre; }
+/* Phones: countdown on top, then two full-width buttons that say what they do. */
+@container (max-width: 600px) {
+  #phipps-classes .pc-later { padding: 22px 18px; }
+  #phipps-classes .pc-remind { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; text-align: center; }
+  #phipps-classes .pc-remind-btns { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  #phipps-classes .pc-remind-lbl { display: none; }
+  #phipps-classes .pc-remind-add { display: inline; }
+  #phipps-classes .pc-later a.pc-remind-btn { justify-content: center; padding: 11px 16px; font-size: 15px; }
+}
