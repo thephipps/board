@@ -295,7 +295,8 @@
       (r.instructors || []).forEach(function (t) { if (c.teachers.indexOf(t) < 0) c.teachers.push(t); });
       c.options.push(makeOption(r, nm.label, nc.dates));
     });
-    list.forEach(function (c) {
+    list.forEach(function (c, i) {
+      c.idx = i;
       c.options.sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : a.t0 < b.t0 ? -1 : 1; });
       // Jackrabbit often lists one class twice (a punch card and a semester, or two
       // sessions). When only one listing notes a skipped date, it holds for every listing
@@ -317,8 +318,46 @@
   }
 
   /* ---------- filters and the address bar ---------- */
-  var S = { areas: [], age: '', days: [], open: false, q: '', view: 'list', month: '', sel: '' };
+  var S = { areas: [], age: '', days: [], open: false, q: '', view: 'list', month: '', sel: '', fav: false, shared: null };
   var CARDS = [];
+
+  /* ---------- favorites ----------
+   * Visitors heart classes as they browse. Saved in their own browser (nothing is sent
+   * anywhere), as the Jackrabbit ids of the class's listings. A class that ends drops out.
+   * "Share my list" makes a link (?list=ids) that shows someone else the same classes.
+   */
+  var FAV_KEY = 'phipps-class-favorites';
+  var FAVS = {};
+  function loadFavs() {
+    try { (JSON.parse(localStorage.getItem(FAV_KEY) || '[]') || []).forEach(function (id) { FAVS[id] = true; }); } catch (e) { /* private window */ }
+  }
+  function saveFavs() {
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(Object.keys(FAVS))); } catch (e) { /* private window */ }
+  }
+  function isFav(c) { return c.options.some(function (o) { return FAVS[o.id]; }); }
+  function setFav(c, on) {
+    c.options.forEach(function (o) { if (on) FAVS[o.id] = true; else delete FAVS[o.id]; });
+    saveFavs();
+  }
+  function pruneFavs() {
+    var live = {};
+    CARDS.forEach(function (c) { c.options.forEach(function (o) { live[o.id] = true; }); });
+    Object.keys(FAVS).forEach(function (id) { if (!live[id]) delete FAVS[id]; });
+    saveFavs();
+  }
+  function favCards() { return CARDS.filter(isFav); }
+  function inShared(c) { return c.options.some(function (o) { return S.shared.indexOf(String(o.id)) >= 0; }); }
+  function listIds(cards) {
+    var ids = [];
+    cards.forEach(function (c) { c.options.forEach(function (o) { if (ids.indexOf(String(o.id)) < 0) ids.push(String(o.id)); }); });
+    return ids;
+  }
+  var HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6l-1.3-1.2C5.6 14.8 2.5 12 2.5 8.4 2.5 5.6 4.7 3.5 7.4 3.5c1.8 0 3.5.9 4.6 2.2 1.1-1.3 2.8-2.2 4.6-2.2 2.7 0 4.9 2.1 4.9 4.9 0 3.6-3.1 6.4-8.2 11L12 20.6z"/></svg>';
+  function heartBtn(c, small) {
+    var on = isFav(c);
+    return '<button type="button" class="pc-heart' + (on ? ' on' : '') + (small ? ' small' : '') + '" data-ci="' + c.idx + '" aria-pressed="' + on + '" aria-label="' +
+      esc((on ? 'Remove ' : 'Save ') + c.title + (on ? ' from' : ' to') + ' favorites') + '" title="' + (on ? 'Saved to favorites' : 'Save to favorites') + '">' + HEART + '</button>';
+  }
 
   function readURL() {
     var p = new URLSearchParams(location.search);
@@ -332,6 +371,9 @@
     // named "layout" and "calmonth".
     S.view = p.get('layout') === 'calendar' ? 'cal' : 'list';
     S.month = /^\d{4}-\d{2}$/.test(p.get('calmonth') || '') ? p.get('calmonth') : '';
+    S.fav = p.get('favs') === '1';
+    var list = (p.get('list') || '').split(',').filter(function (id) { return /^\d+$/.test(id); });
+    S.shared = list.length ? list : null;
   }
   function writeURL() {
     var p = new URLSearchParams(location.search);
@@ -341,6 +383,8 @@
     set('open', S.open ? '1' : ''); set('q', S.q.trim());
     set('layout', S.view === 'cal' ? 'calendar' : '');
     set('calmonth', S.view === 'cal' ? S.month : '');
+    set('favs', S.fav && !S.shared ? '1' : '');
+    set('list', S.shared ? S.shared.join(',') : '');
     var qs = p.toString();
     try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { /* preview frames */ }
   }
@@ -354,6 +398,8 @@
     var q = S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     var out = [];
     CARDS.forEach(function (c) {
+      if (S.shared && !inShared(c)) return;
+      if (!S.shared && S.fav && !isFav(c)) return;
       if (S.areas.length && S.areas.indexOf(c.area) < 0) return;
       if (S.age && c.age.known && !AGE[S.age].test(c.age, c)) return;
       if (S.age === 'family' && !c.family) return;
@@ -401,7 +447,9 @@
       '</div></div>' +
       '<div class="pc-bar"><div class="pc-views" role="group" aria-label="View">' +
       '<button type="button" data-view="list">List</button><button type="button" data-view="cal">Calendar</button></div>' +
+      '<button type="button" class="pc-favbtn" aria-pressed="false">' + HEART + '<span>Favorites</span><span class="pc-favn"></span></button>' +
       '<p class="pc-count" aria-live="polite"></p></div>' +
+      '<div class="pc-favbar" hidden></div>' +
       '<div class="pc-results"></div>' +
       '<p class="pc-foot">Class details and openings come live from our registration system. Questions? Call the Phipps at ' + PHONE + '.</p>' +
       '<button type="button" class="pc-totop" aria-label="Back to top" hidden><span aria-hidden="true">↑</span> Top</button>' +
@@ -483,7 +531,7 @@
       '<h3 class="pc-title">' + esc(c.title) + '</h3>' +
       (c.teachers.length ? '<p class="pc-teach">with ' + esc(c.teachers.join(' & ')) + '</p>' : '');
     if (c.photo) head = '<div class="pc-head"><div class="pc-head-text">' + head + '</div>' + img(c.photo, 300, 'pc-thumb') + '</div>';
-    return '<article class="pc-card" style="--area:' + a.color + '">' + head +
+    return '<article class="pc-card' + (isFav(c) ? ' is-fav' : '') + '" style="--area:' + a.color + '">' + heartBtn(c) + head +
       (desc ? '<div class="pc-desc' + (long ? ' clamp' : '') + '">' + desc + '</div>' +
         (long ? '<button type="button" class="pc-more" aria-expanded="false">Read more</button>' : '') : '') +
       '<ul class="pc-opts">' + item.shown.map(function (o) { return optionRow(o, c.title); }).join('') + '</ul>' +
@@ -501,7 +549,7 @@
     });
     order.sort(function (a, b) { return a === 'under' ? 1 : b === 'under' ? -1 : a < b ? -1 : 1; });
     // The staff-written "later this season" preview goes after the last month, before "Already underway".
-    if (LATER_HTML) {
+    if (LATER_HTML && !S.fav && !S.shared) {
       var at = order.indexOf('under');
       order.splice(at < 0 ? order.length : at, 0, 'later');
     }
@@ -586,7 +634,7 @@
       return '<li class="pc-ag' + (c.photo ? ' has-thumb' : '') + '" style="--area:' + AREA[c.area].color + '">' +
         (c.photo ? img(c.photo, 300, 'pc-ag-thumb') : '') +
         '<div class="pc-ag-time">' + esc(timeRange(o.t0, o.t1)) + '</div>' +
-        '<div class="pc-ag-main"><b>' + esc(c.title) + '</b><span>' + esc(meta) + '</span>' +
+        '<div class="pc-ag-main"><b>' + esc(c.title) + ' ' + heartBtn(c, true) + '</b><span>' + esc(meta) + '</span>' +
         (!o.single ? '<span>' + esc(whenLine(o) + ', ' + spanText(o)) + '</span>' + skipLine(o) : '') + '</div>' +
         '<div class="pc-ag-buys">' + buy + '</div></li>';
     }).join('') + '</ul>';
@@ -704,13 +752,132 @@
     update();
   }
 
+  function syncFavs() {
+    var n = favCards().length;
+    var btn = root.querySelector('.pc-favbtn');
+    btn.classList.toggle('on', S.fav && !S.shared);
+    btn.classList.toggle('has', n > 0);
+    btn.setAttribute('aria-pressed', S.fav && !S.shared);
+    root.querySelector('.pc-favn').textContent = n ? ' (' + n + ')' : '';
+    var bar = root.querySelector('.pc-favbar');
+    var html = '';
+    if (S.shared) {
+      var sharedN = CARDS.filter(inShared).length;
+      html = '<p><b>You’re looking at a list someone shared with you</b> (' + plural(sharedN, 'class', 'classes') + ').</p>' +
+        '<div class="pc-favacts">' + (sharedN ? '<button type="button" class="pc-act pc-keep">' + HEART + 'Save to my favorites</button>' +
+        '<button type="button" class="pc-act pc-print">Print this list</button>' : '') +
+        '<button type="button" class="pc-act pc-exitshared">Show all classes</button></div>';
+    } else if (S.fav && n) {
+      html = '<p>Your favorites are saved in this browser. Share them to see them on another device.</p>' +
+        '<div class="pc-favacts"><button type="button" class="pc-act pc-share">Share my list</button>' +
+        '<button type="button" class="pc-act pc-print">Print my list</button></div>';
+    }
+    bar.innerHTML = html;
+    bar.hidden = !html;
+  }
+  function refreshHearts() {
+    root.querySelectorAll('.pc-heart').forEach(function (b) {
+      var c = CARDS[+b.dataset.ci], on = isFav(c);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+      b.setAttribute('aria-label', (on ? 'Remove ' : 'Save ') + c.title + (on ? ' from' : ' to') + ' favorites');
+      b.title = on ? 'Saved to favorites' : 'Save to favorites';
+      var card = b.closest('.pc-card');
+      if (card) card.classList.toggle('is-fav', on);
+    });
+  }
+
+  // Share: phones get their own share sheet (text, email, ...); computers copy the link.
+  function shareList(btn) {
+    var url = location.origin + location.pathname + '?list=' + listIds(favCards()).join(',');
+    var label = btn.textContent;
+    function flash(msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = label; }, 2500); }
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      navigator.share({ title: 'My Phipps class list', text: 'Classes I’m looking at at the Phipps Center for the Arts', url: url }).catch(function () {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { flash('Link copied!'); }, function () { window.prompt('Copy this link:', url); });
+    } else {
+      window.prompt('Copy this link:', url);
+    }
+  }
+
+  function statusText(o) {
+    if (o.status === 'soon') return 'Registration opens ' + fmtDay(o.regStart);
+    if (o.status === 'full') return 'Full';
+    if (o.status === 'waitlist') return 'Full, waitlist open';
+    if (o.status === 'low') return plural(o.open, 'spot', 'spots') + ' left';
+    return '';
+  }
+
+  // Print: a clean one-page sheet of the list in a new tab, then the browser's print screen,
+  // where "Save as PDF" makes the PDF. Works on phones too.
+  function printList(cards, shared) {
+    if (!cards.length) return;
+    var nextStart = function (c) {
+      var up = c.options.filter(function (o) { return o.start >= TODAY; })[0] || c.options[0];
+      return up.start + (up.t0 || '');
+    };
+    cards = cards.slice().sort(function (a, b) { return nextStart(a) < nextStart(b) ? -1 : nextStart(a) > nextStart(b) ? 1 : 0; });
+    var now = new Date();
+    var printed = MONTH[now.getMonth()] + ' ' + now.getDate() + ', ' + now.getFullYear();
+    var where = location.host.replace(/^www\./, '') + decodeURI(location.pathname);
+    var body = cards.map(function (c) {
+      var a = AREA[c.area];
+      var opts = c.options.map(function (o) {
+        var bits = [whenLine(o) + (o.t0 ? ', ' + timeRange(o.t0, o.t1) : ''), o.single ? '' : spanText(o), o.room, price(o.fee), statusText(o)].filter(Boolean);
+        return '<li>' + esc(bits.join(' · ')) +
+          (o.label ? '<br><i>' + esc(o.label) + '</i>' : '') +
+          (o.skipAhead.length ? '<br><span class="skip">No class ' + esc(o.skipAhead.map(fmtDay).join(', ')) + '</span>' : '') + '</li>';
+      }).join('');
+      return '<section class="cls" style="border-color:' + a.color + '"><div class="tags">' + esc(a.label) + ' · ' + esc(c.age.label) + '</div>' +
+        '<h2>' + esc(c.title) + '</h2>' + (c.teachers.length ? '<div class="who">with ' + esc(c.teachers.join(' & ')) + '</div>' : '') +
+        '<ul>' + opts + '</ul></section>';
+    }).join('');
+    var title = shared ? 'Class list' : 'My class list';
+    var html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<title>' + title + ' · Phipps Center for the Arts</title><style>' +
+      '@page{size:letter;margin:.6in}*{box-sizing:border-box}' +
+      'body{font-family:"niveau-grotesk","Niveau Grotesk","Avenir Next",Avenir,"Segoe UI",Arial,sans-serif;color:#231F20;background:#fff;margin:0;padding:24px;font-size:13px;line-height:1.45}' +
+      '.tools{display:flex;gap:10px;margin-bottom:20px}.tools button{font:inherit;font-weight:700;padding:10px 18px;border-radius:999px;border:2px solid #231F20;background:#231F20;color:#fff;cursor:pointer}.tools .alt{background:#fff;color:#231F20}' +
+      'header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:3px solid #231F20;padding-bottom:10px;margin-bottom:18px}' +
+      '.org{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7B0165}h1{font-size:26px;line-height:1.1;margin:4px 0 0}' +
+      '.meta{font-size:12px;color:#5E5755;text-align:right;white-space:nowrap}' +
+      '.cls{border-left:6px solid;padding:2px 0 2px 14px;margin:0 0 14px;break-inside:avoid}' +
+      '.tags{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#5E5755}h2{font-size:17px;margin:2px 0 0}.who{color:#5E5755}' +
+      'ul{margin:6px 0 0;padding-left:18px}li{margin:3px 0}.skip{color:#B3261B;font-weight:700}' +
+      'footer{margin-top:22px;padding-top:10px;border-top:1px solid #E3DDD8;font-size:12px;color:#5E5755}' +
+      '@media print{.tools{display:none}body{padding:0}}' +
+      '</style></head><body>' +
+      '<div class="tools"><button onclick="window.print()">Print or save as PDF</button><button class="alt" onclick="window.close()">Close</button></div>' +
+      '<header><div><div class="org">The Phipps Center for the Arts</div><h1>' + title + '</h1></div>' +
+      '<div class="meta">' + plural(cards.length, 'class', 'classes') + '<br>Printed ' + printed + '</div></header>' + body +
+      '<footer>Register online at <b>' + esc(where) + '</b> or call ' + PHONE + '. Spots, dates, and prices can change, so check online for the latest.' +
+      '<br>Phipps Center for the Arts · 109 Locust Street, Hudson, WI 54016</footer></body></html>';
+    var w = window.open('', '_blank');
+    if (w) {
+      w.document.open(); w.document.write(html); w.document.close();
+      setTimeout(function () { try { w.focus(); w.print(); } catch (e) { /* the sheet's own button still works */ } }, 400);
+      return;
+    }
+    // Pop-ups blocked: print from a hidden frame instead.
+    var f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    document.body.appendChild(f);
+    f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
+    setTimeout(function () { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(function () { f.remove(); }, 60000); }, 400);
+  }
+
   function draw() {
     syncChips();
+    syncFavs();
     var items = filtered();
     var res = root.querySelector('.pc-results');
     var count = root.querySelector('.pc-count');
     count.innerHTML = (items.length ? plural(items.length, 'class', 'classes') : 'No classes') + (anyFilter() ? ' match · <button type="button" class="pc-clear">Clear filters</button>' : '');
-    if (!items.length && S.view === 'list') {
+    if (S.fav && !S.shared && !favCards().length) {
+      res.innerHTML = '<div class="pc-none pc-nofavs"><p><b>No favorites yet.</b> Tap the ' + HEART + ' on any class to save it here.</p>' +
+        '<button type="button" class="pc-clear-big pc-favoff">Browse all classes</button></div>';
+    } else if (!items.length && S.view === 'list') {
       res.innerHTML = '<div class="pc-none"><p>No classes match those filters.</p><button type="button" class="pc-clear pc-clear-big">Show all classes</button></div>';
     } else {
       res.innerHTML = S.view === 'cal' ? drawCal(items) : drawList(items);
@@ -723,6 +890,33 @@
   root.addEventListener('click', function (e) {
     var t = e.target.closest('button');
     if (!t || !root.contains(t)) return;
+    if (t.classList.contains('pc-heart')) {
+      e.stopPropagation();
+      var fc = CARDS[+t.dataset.ci];
+      setFav(fc, !isFav(fc));
+      // In the Favorites or shared view the list itself changes; elsewhere just flip the hearts.
+      if (S.fav && !S.shared) draw(); else { refreshHearts(); syncFavs(); }
+      return;
+    }
+    if (t.classList.contains('pc-favbtn')) {
+      S.fav = !(S.fav && !S.shared);
+      S.shared = null;
+      draw();
+      return;
+    }
+    if (t.classList.contains('pc-favoff') || t.classList.contains('pc-exitshared')) {
+      S.fav = false; S.shared = null;
+      draw();
+      return;
+    }
+    if (t.classList.contains('pc-keep')) {
+      CARDS.filter(inShared).forEach(function (c) { setFav(c, true); });
+      S.shared = null; S.fav = true;
+      draw();
+      return;
+    }
+    if (t.classList.contains('pc-share')) { shareList(t); return; }
+    if (t.classList.contains('pc-print')) { printList(S.shared ? CARDS.filter(inShared) : favCards(), !!S.shared); return; }
     if (t.classList.contains('pc-chip') || t.classList.contains('pc-tile')) {
       var g = t.dataset.group, v = t.dataset.value;
       // Programs, like days, can be combined (Music and Theatre together). Each button or
@@ -791,6 +985,8 @@
     return r.json();
   }).then(function (json) {
     CARDS = buildCards((json && json.rows) || []);
+    loadFavs();
+    pruneFavs();
     readURL();
     drawShell();
     showStaffText();

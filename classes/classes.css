@@ -234,3 +234,41 @@
   #phipps-classes .pc-remind-add { display: inline; }
   #phipps-classes .pc-later a.pc-remind-btn { justify-content: center; padding: 11px 16px; font-size: 15px; }
 }
+
+/* ---------- Favorites ---------- */
+/* Heart on each card, top right (over the thumbnail's corner on the photo version). */
+#phipps-classes .pc-heart { position: absolute; top: 18px; right: 16px; z-index: 2; width: 40px; height: 40px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; background: #fff; box-shadow: 0 1px 6px rgba(35, 31, 32, .18); transition: transform .12s; }
+#phipps-classes .pc-heart svg { width: 21px; height: 21px; fill: none; stroke: var(--ph-black); stroke-width: 1.8; }
+#phipps-classes .pc-heart:hover { transform: scale(1.08); }
+#phipps-classes .pc-heart.on svg { fill: var(--ph-orange); stroke: var(--ph-orange); }
+#phipps-classes .pc:not(.pc-photos) .pc-card .pc-tags, #phipps-classes .pc:not(.pc-photos) .pc-card .pc-title { padding-right: 46px; }
+/* Smaller heart beside a class name in the calendar's day list. */
+#phipps-classes .pc-heart.small { position: static; width: 28px; height: 28px; box-shadow: none; background: transparent; vertical-align: middle; margin-left: 2px; }
+#phipps-classes .pc-heart.small svg { width: 18px; height: 18px; }
+
+/* Favorites button beside List / Calendar. */
+#phipps-classes .pc-favbtn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 18px; border-radius: 999px; background: var(--ph-cream);
+  font-size: 15px; font-weight: 700; color: var(--ph-black); }
+#phipps-classes .pc-favbtn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; }
+#phipps-classes .pc-favbtn.has svg { fill: var(--ph-orange); stroke: var(--ph-orange); }
+#phipps-classes .pc-favbtn.on { background: var(--ph-black); color: #fff; }
+#phipps-classes .pc-favn { font-weight: 400; }
+
+/* The row under the bar: share and print, or the shared-list notice. */
+#phipps-classes .pc-favbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  background: var(--ph-cream); border-radius: 18px; padding: 12px 16px; margin: 6px 0 4px; }
+#phipps-classes .pc-favbar[hidden] { display: none; }
+#phipps-classes .pc-favbar p { font-size: 15px; color: var(--ph-black); }
+#phipps-classes .pc-favacts { display: flex; flex-wrap: wrap; gap: 8px; }
+#phipps-classes .pc-act { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px; border: 2px solid var(--ph-black);
+  background: #fff; font-size: 14px; font-weight: 700; color: var(--ph-black); white-space: nowrap; }
+#phipps-classes .pc-act:hover { background: var(--ph-black); color: #fff; }
+#phipps-classes .pc-act svg { width: 15px; height: 15px; fill: var(--ph-orange); stroke: var(--ph-orange); }
+#phipps-classes .pc-nofavs svg { width: 18px; height: 18px; fill: none; stroke: var(--ph-black); stroke-width: 2; vertical-align: -3px; }
+#phipps-classes .pc-favoff { margin-top: 14px; display: inline-block; background: var(--ph-black); color: #fff; font-weight: 700; padding: 10px 20px; border-radius: 999px; }
+@container (max-width: 600px) {
+  #phipps-classes .pc-favbar { flex-direction: column; align-items: stretch; text-align: center; }
+  #phipps-classes .pc-favacts { justify-content: center; }
+  #phipps-classes .pc-heart { top: 14px; right: 12px; width: 36px; height: 36px; }
+}
