@@ -809,62 +809,223 @@
     return '';
   }
 
-  // Print: a clean one-page sheet of the list in a new tab, then the browser's print screen,
-  // where "Save as PDF" makes the PDF. Works on phones too.
-  function printList(cards, shared) {
+  /* ---------- "Print my list": a designed PDF ----------
+   * Built in the visitor's browser with jsPDF (letter size, Helvetica), so it prints the same
+   * everywhere, with no browser headers or footers. Black header band with the white logo and
+   * the website's color stripe; a block per class with its program color, photo, and a row per
+   * time option (checkbox, day and time, dates and room, price, spots tag, skipped dates); a QR
+   * code back to the list online; register details and page numbers on every page.
+   * Computers download "My Phipps class list.pdf"; phones open it in a new tab.
+   */
+  var LIBS = {
+    jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+    qr: 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'
+  };
+  var ASSET_BASE = (function () {
+    var s = document.querySelector('script[src*="classes-app.js"]');
+    return s ? s.src.replace(/[^/]*$/, '') : '';
+  })();
+  function loadLib(src) {
+    return new Promise(function (ok, fail) {
+      var s = document.createElement('script');
+      s.src = src; s.onload = ok; s.onerror = function () { fail(new Error(src)); };
+      document.head.appendChild(s);
+    });
+  }
+  // An image as a JPEG or PNG data URL, cropped square when asked (photos come from Squarespace as WebP).
+  function imageData(url, square, type) {
+    return new Promise(function (ok) {
+      var im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = function () {
+        try {
+          var w = im.naturalWidth, h = im.naturalHeight, cv = document.createElement('canvas'), sx = 0, sy = 0, sw = w, sh = h;
+          if (square) { var s = Math.min(w, h); sx = (w - s) / 2; sy = (h - s) / 2; sw = sh = s; cv.width = cv.height = 240; }
+          else { cv.width = w; cv.height = h; }
+          cv.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+          ok({ data: cv.toDataURL(type || 'image/jpeg', 0.85), w: cv.width, h: cv.height });
+        } catch (e) { ok(null); }
+      };
+      im.onerror = function () { ok(null); };
+      setTimeout(function () { ok(null); }, 8000);
+      im.src = url;
+    });
+  }
+  function hexRgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+
+  function printList(cards, shared, btn) {
     if (!cards.length) return;
+    var touch = window.matchMedia('(pointer: coarse)').matches;
+    // Phones: open the tab now, while the tap still counts, and fill it when the PDF is ready.
+    var win = touch ? window.open('', '_blank') : null;
+    if (win) win.document.write('<p style="font:16px sans-serif;padding:24px">Making your class list…</p>');
+    var label = btn ? btn.textContent : '';
+    if (btn) { btn.textContent = 'Making your PDF…'; btn.disabled = true; }
+    function done() { if (btn) { btn.textContent = label; btn.disabled = false; } }
+
     var nextStart = function (c) {
       var up = c.options.filter(function (o) { return o.start >= TODAY; })[0] || c.options[0];
       return up.start + (up.t0 || '');
     };
     cards = cards.slice().sort(function (a, b) { return nextStart(a) < nextStart(b) ? -1 : nextStart(a) > nextStart(b) ? 1 : 0; });
-    var now = new Date();
-    var printed = MONTH[now.getMonth()] + ' ' + now.getDate() + ', ' + now.getFullYear();
-    var where = location.host.replace(/^www\./, '') + decodeURI(location.pathname);
-    var body = cards.map(function (c) {
-      var a = AREA[c.area];
-      var opts = c.options.map(function (o) {
-        var bits = [whenLine(o) + (o.t0 ? ', ' + timeRange(o.t0, o.t1) : ''), o.single ? '' : spanText(o), o.room, price(o.fee), statusText(o)].filter(Boolean);
-        return '<li>' + esc(bits.join(' · ')) +
-          (o.label ? '<br><i>' + esc(o.label) + '</i>' : '') +
-          (o.skipAhead.length ? '<br><span class="skip">No class ' + esc(o.skipAhead.map(fmtDay).join(', ')) + '</span>' : '') + '</li>';
-      }).join('');
-      return '<section class="cls" style="border-color:' + a.color + '"><div class="tags">' + esc(a.label) + ' · ' + esc(c.age.label) + '</div>' +
-        '<h2>' + esc(c.title) + '</h2>' + (c.teachers.length ? '<div class="who">with ' + esc(c.teachers.join(' & ')) + '</div>' : '') +
-        '<ul>' + opts + '</ul></section>';
-    }).join('');
-    var title = shared ? 'Class list' : 'My class list';
-    var html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
-      '<title>' + title + ' · Phipps Center for the Arts</title><style>' +
-      '@page{size:letter;margin:.6in}*{box-sizing:border-box}' +
-      'body{font-family:"niveau-grotesk","Niveau Grotesk","Avenir Next",Avenir,"Segoe UI",Arial,sans-serif;color:#231F20;background:#fff;margin:0;padding:24px;font-size:13px;line-height:1.45}' +
-      '.tools{display:flex;gap:10px;margin-bottom:20px}.tools button{font:inherit;font-weight:700;padding:10px 18px;border-radius:999px;border:2px solid #231F20;background:#231F20;color:#fff;cursor:pointer}.tools .alt{background:#fff;color:#231F20}' +
-      'header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:3px solid #231F20;padding-bottom:10px;margin-bottom:18px}' +
-      '.org{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7B0165}h1{font-size:26px;line-height:1.1;margin:4px 0 0}' +
-      '.meta{font-size:12px;color:#5E5755;text-align:right;white-space:nowrap}' +
-      '.cls{border-left:6px solid;padding:2px 0 2px 14px;margin:0 0 14px;break-inside:avoid}' +
-      '.tags{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#5E5755}h2{font-size:17px;margin:2px 0 0}.who{color:#5E5755}' +
-      'ul{margin:6px 0 0;padding-left:18px}li{margin:3px 0}.skip{color:#B3261B;font-weight:700}' +
-      'footer{margin-top:22px;padding-top:10px;border-top:1px solid #E3DDD8;font-size:12px;color:#5E5755}' +
-      '@media print{.tools{display:none}body{padding:0}}' +
-      '</style></head><body>' +
-      '<div class="tools"><button onclick="window.print()">Print or save as PDF</button><button class="alt" onclick="window.close()">Close</button></div>' +
-      '<header><div><div class="org">The Phipps Center for the Arts</div><h1>' + title + '</h1></div>' +
-      '<div class="meta">' + plural(cards.length, 'class', 'classes') + '<br>Printed ' + printed + '</div></header>' + body +
-      '<footer>Register online at <b>' + esc(where) + '</b> or call ' + PHONE + '. Spots, dates, and prices can change, so check online for the latest.' +
-      '<br>Phipps Center for the Arts · 109 Locust Street, Hudson, WI 54016</footer></body></html>';
-    var w = window.open('', '_blank');
-    if (w) {
-      w.document.open(); w.document.write(html); w.document.close();
-      setTimeout(function () { try { w.focus(); w.print(); } catch (e) { /* the sheet's own button still works */ } }, 400);
-      return;
-    }
-    // Pop-ups blocked: print from a hidden frame instead.
-    var f = document.createElement('iframe');
-    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
-    document.body.appendChild(f);
-    f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
-    setTimeout(function () { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(function () { f.remove(); }, 60000); }, 400);
+    var listUrl = location.origin + location.pathname + '?list=' + listIds(cards).join(',');
+
+    Promise.all([
+      window.jspdf ? null : loadLib(LIBS.jspdf),
+      window.qrcode ? null : loadLib(LIBS.qr),
+      imageData(ASSET_BASE + 'phipps-logo-white.png', false, 'image/png'),
+      Promise.all(cards.map(function (c) { return imageData(photoFor(c) + '?format=300w', true); }))
+    ]).then(function (r) {
+      var logo = r[2], photos = r[3];
+      var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
+      var W = 612, H = 792, M = 40, R = W - M, FOOT = H - 50;
+      var INK = [35, 31, 32], MUTED = [94, 87, 85], LINE = [227, 221, 216];
+      var now = new Date(), prepared = MONTH[now.getMonth()] + ' ' + now.getDate() + ', ' + now.getFullYear();
+      var title = shared ? 'Class List' : 'My Class List';
+      doc.setProperties({ title: title + ' · Phipps Center for the Arts' });
+
+      function stripe(y) {
+        ['#92C83E', '#005DAC', '#7B0165', '#00AAAC'].forEach(function (c, i) {
+          doc.setFillColor.apply(doc, hexRgb(c)); doc.rect(i * W / 4, y, W / 4, 5, 'F');
+        });
+      }
+      function header(first) {
+        var bh = first ? 96 : 44;
+        doc.setFillColor.apply(doc, INK); doc.rect(0, 0, W, bh, 'F');
+        if (logo) {
+          var lw = first ? 190 : 110, lh = lw * logo.h / logo.w;
+          doc.addImage(logo.data, 'PNG', M, (bh - lh) / 2, lw, lh);
+        }
+        doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold');
+        doc.setFontSize(first ? 24 : 12);
+        doc.text(first ? title : title + ' (continued)', R, first ? 50 : 27, { align: 'right' });
+        if (first) {
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(189, 181, 175);
+          doc.text('Prepared ' + prepared + ' · ' + plural(cards.length, 'class', 'classes'), R, 68, { align: 'right' });
+        }
+        stripe(bh);
+        return bh + 5;
+      }
+      function footer() {
+        doc.setDrawColor.apply(doc, LINE); doc.setLineWidth(0.75); doc.line(M, FOOT, R, FOOT);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor.apply(doc, MUTED);
+        doc.text('Register at thephipps.org/classes or call ' + PHONE + '.  Spots, dates, and prices can change; check online for the latest.', M, FOOT + 14);
+        doc.text('Phipps Center for the Arts · 109 Locust Street, Hudson, WI 54016', M, FOOT + 26);
+      }
+      function qrBlock(y) {
+        if (!window.qrcode) return y;
+        var qr = window.qrcode(0, 'M'); qr.addData(listUrl); qr.make();
+        var n = qr.getModuleCount(), size = 62, cell = size / n, x0 = R - size;
+        doc.setFillColor.apply(doc, INK);
+        for (var rr = 0; rr < n; rr++) for (var cc = 0; cc < n; cc++) if (qr.isDark(rr, cc)) doc.rect(x0 + cc * cell, y + rr * cell, cell + 0.05, cell + 0.05, 'F');
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor.apply(doc, INK);
+        doc.text('Your list, online', x0 - 12, y + 24, { align: 'right' });
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor.apply(doc, MUTED);
+        doc.text(['Scan to see these classes with', 'current spots left and to register.'], x0 - 12, y + 37, { align: 'right' });
+        doc.setFontSize(10); doc.setTextColor.apply(doc, MUTED);
+        doc.text('Tick each class as you sign up.', M, y + 30);
+        return y + size + 18;
+      }
+      function pill(text, kind, xRight, y) {
+        var fills = { low: [255, 207, 1], full: [253, 231, 228], waitlist: [253, 231, 228], soon: [229, 238, 247] };
+        var inks = { low: INK, full: [179, 38, 27], waitlist: [179, 38, 27], soon: [0, 93, 172] };
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5);
+        var w = doc.getTextWidth(text) + 12;
+        doc.setFillColor.apply(doc, fills[kind]); doc.roundedRect(xRight - w, y - 8, w, 12, 6, 6, 'F');
+        doc.setTextColor.apply(doc, inks[kind]); doc.text(text, xRight - 6, y, { align: 'right' });
+      }
+
+      // Lay out one class; with draw=false it only measures.
+      function block(c, photo, y, draw) {
+        var a = AREA[c.area], pad = 12, thumb = photo ? 58 : 0;
+        var tx = M + 16 + (thumb ? thumb + 14 : 0), priceW = 96, tw = R - priceW - tx;
+        var yy = y + pad + 9;
+        if (draw) {
+          doc.setFillColor.apply(doc, hexRgb(a.color)); doc.circle(tx + 3, yy - 2.8, 3, 'F');
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor.apply(doc, MUTED);
+          doc.text((a.label + '   ·   ' + c.age.label).toUpperCase(), tx + 10, yy, { charSpace: 0.4 });
+        }
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
+        var tl = doc.splitTextToSize(c.title, R - tx);
+        yy += 17;
+        if (draw) { doc.setTextColor.apply(doc, INK); doc.text(tl, tx, yy); }
+        yy += (tl.length - 1) * 16;
+        if (c.teachers.length) {
+          yy += 13;
+          if (draw) { doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor.apply(doc, MUTED); doc.text('with ' + c.teachers.join(' & '), tx, yy); }
+        }
+        yy += 6;
+        c.options.forEach(function (o) {
+          yy += 14;
+          var top = yy;
+          var when = whenLine(o) + (o.t0 ? ', ' + timeRange(o.t0, o.t1) : '');
+          var sub = [o.single ? '' : spanText(o), o.room].filter(Boolean).join('  ·  ');
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5);
+          var wl = doc.splitTextToSize(when, tw - 16);
+          if (draw) {
+            doc.setDrawColor.apply(doc, INK); doc.setLineWidth(0.9); doc.roundedRect(tx, yy - 8.5, 9, 9, 1.5, 1.5, 'S');
+            doc.setTextColor.apply(doc, INK); doc.text(wl, tx + 16, yy);
+          }
+          yy += (wl.length - 1) * 13;
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+          var lines = [];
+          if (sub) lines = lines.concat(doc.splitTextToSize(sub, tw - 16).map(function (t) { return [t, MUTED, 'normal']; }));
+          if (o.label) lines = lines.concat(doc.splitTextToSize(o.label, tw - 16).map(function (t) { return [t, MUTED, 'italic']; }));
+          if (o.skipAhead.length) lines = lines.concat(doc.splitTextToSize('No class ' + o.skipAhead.map(fmtDay).join(', '), tw - 16).map(function (t) { return [t, [179, 38, 27], 'bold']; }));
+          lines.forEach(function (ln) {
+            yy += 11.5;
+            if (draw) { doc.setFont('helvetica', ln[2]); doc.setTextColor.apply(doc, ln[1]); doc.text(ln[0], tx + 16, yy); }
+          });
+          if (draw) {
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor.apply(doc, INK);
+            doc.text(price(o.fee), R, top, { align: 'right' });
+            var st = statusText(o);
+            if (st) pill(st, o.status, R, top + 15);
+          }
+          if (statusText(o)) yy = Math.max(yy, top + 24);
+        });
+        var bottom = Math.max(yy + pad, y + pad + thumb + pad);
+        if (draw) {
+          doc.setFillColor.apply(doc, hexRgb(a.color)); doc.rect(M, y, 5, bottom - y, 'F');
+          if (photo) {
+            // Rounded corners like the website's thumbnails; plain square if clipping isn't available.
+            try {
+              doc.saveGraphicsState();
+              doc.roundedRect(M + 16, y + pad, thumb, thumb, 8, 8, null);
+              doc.clip(); doc.discardPath();
+              doc.addImage(photo.data, 'JPEG', M + 16, y + pad, thumb, thumb);
+              doc.restoreGraphicsState();
+            } catch (e) { doc.addImage(photo.data, 'JPEG', M + 16, y + pad, thumb, thumb); }
+          }
+        }
+        return bottom;
+      }
+
+      var y = header(true) + 20;
+      y = qrBlock(y);
+      cards.forEach(function (c, i) {
+        var h = block(c, photos[i], 0, false);
+        if (y + h > FOOT - 12) { footer(); doc.addPage(); y = header(false) + 24; }
+        var end = block(c, photos[i], y, true);
+        y = end + 10;
+        if (i < cards.length - 1) { doc.setDrawColor.apply(doc, LINE); doc.setLineWidth(0.5); doc.line(M + 16, y - 5, R, y - 5); }
+      });
+      footer();
+      var pages = doc.getNumberOfPages();
+      for (var p = 1; p <= pages; p++) {
+        doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor.apply(doc, MUTED);
+        doc.text('Page ' + p + ' of ' + pages, R, FOOT + 14, { align: 'right' });
+      }
+      var name = (shared ? 'Phipps class list' : 'My Phipps class list') + '.pdf';
+      if (win) win.location.href = doc.output('bloburl', { filename: name });
+      else doc.save(name);
+      done();
+    }).catch(function (err) {
+      console.error('Phipps classes PDF', err);
+      if (win) win.close();
+      done();
+      window.alert('Sorry, the PDF could not be made just now. Please try again.');
+    });
   }
 
   function draw() {
@@ -916,7 +1077,7 @@
       return;
     }
     if (t.classList.contains('pc-share')) { shareList(t); return; }
-    if (t.classList.contains('pc-print')) { printList(S.shared ? CARDS.filter(inShared) : favCards(), !!S.shared); return; }
+    if (t.classList.contains('pc-print')) { printList(S.shared ? CARDS.filter(inShared) : favCards(), !!S.shared, t); return; }
     if (t.classList.contains('pc-chip') || t.classList.contains('pc-tile')) {
       var g = t.dataset.group, v = t.dataset.value;
       // Programs, like days, can be combined (Music and Theatre together). Each button or
