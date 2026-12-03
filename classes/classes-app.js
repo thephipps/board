@@ -933,6 +933,12 @@
         doc.text(['Scan to see these classes with', 'current spots left and to register.'], x0 - 12, y + 37, { align: 'right' });
         doc.setFontSize(10); doc.setTextColor.apply(doc, MUTED);
         doc.text('Tick each class as you sign up.', M, y + 30);
+        // A drawn check-box "emoji" (the PDF's built-in font can't show real emoji): brand Dark Green, white check.
+        var bx = M + doc.getTextWidth('Tick each class as you sign up.') + 6, by = y + 30 - 9.5, bs = 12;
+        doc.setFillColor(0, 154, 70); doc.roundedRect(bx, by, bs, bs, 2.5, 2.5, 'F');
+        doc.setDrawColor(255, 255, 255); doc.setLineWidth(1.6); doc.setLineCap('round'); doc.setLineJoin('round');
+        doc.lines([[2.4, 2.4], [4.6, -5.4]], bx + 2.8, by + 6.2, [1, 1], 'S', false);
+        doc.setLineCap('butt'); doc.setLineJoin('miter');
         return y + size + 18;
       }
       function pill(text, kind, xRight, y) {
