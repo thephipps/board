@@ -739,6 +739,22 @@
     sec.appendChild(box);
   }
 
+  // After a day is clicked in the calendar, bring that day's class list into view (every screen size).
+  // Left alone if the list's heading already sits in the upper part of the screen. Clears the site's
+  // fixed or sticky header so the heading doesn't land underneath it.
+  function showAgenda() {
+    var ag = root.querySelector('.pc-agenda');
+    if (!ag) return;
+    var head = 0;
+    document.querySelectorAll('header, #header, .header').forEach(function (h) {
+      var p = getComputedStyle(h).position, b = h.getBoundingClientRect().bottom;
+      if ((p === 'fixed' || p === 'sticky') && b > head && b < window.innerHeight / 2) head = b;
+    });
+    var top = ag.getBoundingClientRect().top;
+    if (top >= head && top < window.innerHeight * 0.45) return;
+    window.scrollTo({ top: window.scrollY + top - head - 16, behavior: 'smooth' });
+  }
+
   function backToTop() {
     var btn = root.querySelector('.pc-totop');
     if (!btn) return;
@@ -1139,8 +1155,7 @@
     } else if (t.dataset.date) {
       S.sel = t.dataset.date;
       draw();
-      var ag = root.querySelector('.pc-agenda');
-      if (ag && window.matchMedia('(max-width: 760px)').matches) ag.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showAgenda();
     }
   });
   var typing;
