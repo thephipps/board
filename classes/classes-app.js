@@ -793,7 +793,7 @@
     var label = btn.textContent;
     function flash(msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = label; }, 2500); }
     if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
-      navigator.share({ title: 'My Phipps class list', text: 'Classes I’m looking at at the Phipps Center for the Arts', url: url }).catch(function () {});
+      navigator.share({ title: 'My Phipps class list', text: 'Here are the classes I’m considering at the Phipps Center for the Arts.', url: url }).catch(function () {});
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () { flash('Link copied!'); }, function () { window.prompt('Copy this link:', url); });
     } else {
@@ -874,9 +874,12 @@
       window.jspdf ? null : loadLib(LIBS.jspdf),
       window.qrcode ? null : loadLib(LIBS.qr),
       imageData(ASSET_BASE + 'phipps-logo-white.png', false, 'image/png'),
-      Promise.all(cards.map(function (c) { return imageData(photoFor(c) + '?format=300w', true); }))
+      Promise.all(cards.map(function (c) { return imageData(photoFor(c) + '?format=300w', true); })),
+      // The title in Niveau Grotesk Bold, pre-set as images: the font itself can't be loaded into the browser.
+      imageData(ASSET_BASE + (shared ? 'pdf-title-shared' : 'pdf-title-my') + '.png', false, 'image/png'),
+      imageData(ASSET_BASE + (shared ? 'pdf-title-shared-cont' : 'pdf-title-my-cont') + '.png', false, 'image/png')
     ]).then(function (r) {
-      var logo = r[2], photos = r[3];
+      var logo = r[2], photos = r[3], titleImg = r[4], titleImgCont = r[5];
       var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
       var W = 612, H = 792, M = 40, R = W - M, FOOT = H - 50;
       var INK = [35, 31, 32], MUTED = [94, 87, 85], LINE = [227, 221, 216];
@@ -896,9 +899,15 @@
           var lw = first ? 190 : 110, lh = lw * logo.h / logo.w;
           doc.addImage(logo.data, 'PNG', M, (bh - lh) / 2, lw, lh);
         }
-        doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold');
-        doc.setFontSize(first ? 24 : 12);
-        doc.text(first ? title : title + ' (continued)', R, first ? 50 : 27, { align: 'right' });
+        // Title images are drawn at 100px per em: height = 1.17 em, baseline 0.93 em from the top.
+        var tImg = first ? titleImg : titleImgCont, size = first ? 27 : 12, base = first ? 50 : 27;
+        if (tImg) {
+          var tW = tImg.w * size / 100, tH = tImg.h * size / 100;
+          doc.addImage(tImg.data, 'PNG', R - tW, base - 0.93 * size, tW, tH);
+        } else {
+          doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(first ? 24 : 12);
+          doc.text(first ? title : title + ' (continued)', R, base, { align: 'right' });
+        }
         if (first) {
           doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(189, 181, 175);
           doc.text('Prepared ' + prepared + ' · ' + plural(cards.length, 'class', 'classes'), R, 68, { align: 'right' });
