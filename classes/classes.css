@@ -196,7 +196,8 @@
 /* "Later this season": text from the Squarespace section whose Anchor Link is "class-coming-later". */
 #phipps-classes .pc-later { background: var(--ph-cream); border-radius: 24px; padding: 24px 28px; box-shadow: 0 2px 10px rgba(35, 31, 32, .08);
   border-top: 0; position: relative; overflow: hidden; }
-#phipps-classes .pc-later::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: #FFCF01; }
+/* Brand Light Blue: the one brand color no program uses, so the card reads as its own thing. */
+#phipps-classes .pc-later::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: #00AEEF; }
 #phipps-classes .pc-later h1, #phipps-classes .pc-later h2, #phipps-classes .pc-later h3, #phipps-classes .pc-later h4 {
   font-size: clamp(22px, 3vw, 28px); font-weight: 700; line-height: 1.2; margin: 6px 0 10px; color: var(--ph-black); text-align: left; }
 #phipps-classes .pc-later p { margin: 0 0 10px; font-size: 16px; line-height: 1.55; }
