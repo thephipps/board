@@ -793,7 +793,7 @@
     var label = btn.textContent;
     function flash(msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = label; }, 2500); }
     if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
-      navigator.share({ title: 'My Phipps class list', text: 'Here are the classes I’m considering at the Phipps Center for the Arts.', url: url }).catch(function () {});
+      navigator.share({ title: 'My Phipps class list', text: 'Check out the classes I’m considering at the Phipps Center for the Arts.', url: url }).catch(function () {});
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () { flash('Link copied!'); }, function () { window.prompt('Copy this link:', url); });
     } else {
