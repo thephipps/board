@@ -178,17 +178,21 @@ window.BD_DATASETS = {
   value('v_bprior_m', 'board_giving', (r) => r.board_members, fy('FY2026'));
   // Combined board total. The data leaves it blank until a few members have
   // given (so it can't reveal one person's gift); then the phrase is omitted.
-  dash.draw('v_btotal', (el) => {
-    const d = dash.data('board_giving');
-    settle(el, d.status);
-    el.textContent = '';
-    const rows = d.status === 'ok' && Array.isArray(d.data) ? d.data : [];
-    const row = rows.find(fy('FY2027'));
-    const raw = row ? row.total_given : null;
-    if (raw === null || raw === undefined || raw === '' || isNaN(Number(raw))) return;
-    const b = document.createElement('b'); b.textContent = fmtUSD(Number(raw));
-    el.append(' totaling ', b);
-  });
+  function boardTotal(name, year, lead) {
+    dash.draw(name, (el) => {
+      const d = dash.data('board_giving');
+      settle(el, d.status);
+      el.textContent = '';
+      const rows = d.status === 'ok' && Array.isArray(d.data) ? d.data : [];
+      const row = rows.find(fy(year));
+      const raw = row ? row.total_given : null;
+      if (raw === null || raw === undefined || raw === '' || isNaN(Number(raw))) return;
+      const b = document.createElement('b'); b.textContent = fmtUSD(Number(raw));
+      el.append(lead, b);
+    });
+  }
+  boardTotal('v_btotal', 'FY2027', ' totaling ');
+  boardTotal('v_bprior_total', 'FY2026', ' for ');
 
   dash.draw('v_change', (el) => {
     const d = dash.data('income_kpi');
