@@ -176,6 +176,19 @@ window.BD_DATASETS = {
   value('v_bmembers', 'board_giving', (r) => r.board_members, fy('FY2027'));
   value('v_bprior', 'board_giving', (r) => r.members_who_gave, fy('FY2026'));
   value('v_bprior_m', 'board_giving', (r) => r.board_members, fy('FY2026'));
+  // Combined board total. The data leaves it blank until a few members have
+  // given (so it can't reveal one person's gift); then the phrase is omitted.
+  dash.draw('v_btotal', (el) => {
+    const d = dash.data('board_giving');
+    settle(el, d.status);
+    el.textContent = '';
+    const rows = d.status === 'ok' && Array.isArray(d.data) ? d.data : [];
+    const row = rows.find(fy('FY2027'));
+    const raw = row ? row.total_given : null;
+    if (raw === null || raw === undefined || raw === '' || isNaN(Number(raw))) return;
+    const b = document.createElement('b'); b.textContent = fmtUSD(Number(raw));
+    el.append(' totaling ', b);
+  });
 
   dash.draw('v_change', (el) => {
     const d = dash.data('income_kpi');
