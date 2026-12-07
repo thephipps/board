@@ -506,6 +506,8 @@ window.BD_DATASETS = {
       const dt = document.createElement('span'); dt.className = 'bd-date'; dt.textContent = fmtDay(parseDay(r.date));
       const w = document.createElement('span'); w.className = 'bd-what'; w.textContent = r.title || 'Board meeting';
       const sm = document.createElement('small'); sm.textContent = r.time || '4:00 PM';
+      // Blank location = the Blakeman Room, per the note above the list; only exceptions are shown.
+      if (r.location) sm.append(' · ' + r.location);
       // Approved minutes, once posted beside the data files, link from the meeting.
       if (r.minutes && /^[\w .,()-]+\.pdf$/i.test(r.minutes)) {
         const a = document.createElement('a'); a.href = BD_BASE + 'minutes/' + encodeURIComponent(r.minutes); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Minutes';
